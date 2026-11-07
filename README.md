@@ -1,13 +1,15 @@
 # DocSeek
 
-A desktop search engine for the documents on your computer, built with JavaFX. Course project for S1 CI, Java.
+A desktop search engine for the documents on your computer, built with JavaFX. 
+
+Course project for java and software engineering modules.
 
 ## Team
 
 | Name | GitHub |
 |---|---|
-| Adam Ibourg | [@username](https://github.com/Adam-Ibourg/) |
-| Youssef Benhammouda | [@username](https://github.com/Youssefbenhammouda) |
+| Adam Ibourg | [@Adam-Ibourg](https://github.com/Adam-Ibourg/) |
+| Youssef Benhammouda | [@Youssefbenhammouda](https://github.com/Youssefbenhammouda) |
 
 
 
