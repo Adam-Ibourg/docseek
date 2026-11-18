@@ -26,4 +26,14 @@ class SimpleTokenizerTest {
                 tokenizer.tokenize(text)
         );
     }
+
+    @Test
+    void lowercasesAllTokens(){
+        String text = "Java INDEX SeArCh";
+
+        assertEquals(
+                List.of("java", "index", "search"),
+                tokenizer.tokenize(text)
+        );
+    }
 }

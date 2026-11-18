@@ -11,8 +11,8 @@ public class SimpleTokenizer implements  Tokenizer{
 
         for (char c : text.toCharArray()) {
             if (Character.isLetter(c)) {
-                word.append(c);
-            } else if (word.length() > 0) {
+                word.append(Character.toLowerCase(c));
+            } else if (!word.isEmpty()) {
                 tokens.add(word.toString());
                 word.setLength(0);          // empties the builder
             }
