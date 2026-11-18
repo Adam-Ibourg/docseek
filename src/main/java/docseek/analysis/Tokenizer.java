@@ -1,4 +1,4 @@
-package analysis;
+package docseek.analysis;
 
 import java.util.List;
 
