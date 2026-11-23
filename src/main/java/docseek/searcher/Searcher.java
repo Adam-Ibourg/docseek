@@ -3,10 +3,12 @@ package docseek.searcher;
 import docseek.analysis.Tokenizer;
 import docseek.index.InvertedIndex;
 import docseek.model.Document;
+import docseek.model.Posting;
 import docseek.model.Result;
 import docseek.rank.Ranker;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class Searcher {
     private final Tokenizer tokenizer;
@@ -25,7 +27,7 @@ public class Searcher {
 
         Set<Document> matches = new HashSet<>();
         for (String term : terms) {
-            matches.addAll(index.get(term).keySet());
+            matches.addAll(index.get(term).stream().map(Posting::getDocument).collect(Collectors.toSet()));
         }
 
         return matches.stream()

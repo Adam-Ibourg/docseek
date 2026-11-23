@@ -3,8 +3,10 @@ package docseek.index;
 import static org.junit.jupiter.api.Assertions.*;
 import docseek.analysis.SimpleTokenizer;
 import docseek.model.Document;
+import docseek.model.Posting;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -23,32 +25,61 @@ class IndexerTest {
         indexer = new Indexer(new SimpleTokenizer(), index);
     }
 
+    private Set<Document> documentsOf(String term) {
+        return index.get(term).stream().map(Posting::getDocument).collect(Collectors.toSet());
+    }
+
+    private List<Integer> positionsOf(String term, Document document) {
+        return index.get(term).stream()
+                .filter(p -> p.getDocument().equals(document))
+                .findFirst()
+                .orElseThrow()
+                .getPositions();
+    }
+
     @Test
     void indexesOneDocument() {
         indexer.index(d1);
 
-        assertEquals(Map.of(d1, 1L), index.get("java"));
-        assertEquals(Map.of(d1, 1L), index.get("engine"));
+        assertEquals(Set.of(d1), documentsOf("java"));
+        assertEquals(Set.of(d1), documentsOf("engine"));
     }
 
     @Test
     void indexesAllDocumentsOfTinyCorpus() {
         indexer.indexAll(List.of(d1, d2, d3));
 
-        assertEquals(Map.of(d1, 1L, d2, 1L), index.get("java"));
-        assertEquals(Map.of(d1, 1L, d3, 1L), index.get("search"));
-        assertEquals(Map.of(d2, 1L), index.get("index"));
-        assertEquals(Map.of(d3, 1L), index.get("ranking"));
+        assertEquals(Set.of(d1, d2), documentsOf("java"));
+        assertEquals(Set.of(d1, d3), documentsOf("search"));
+        assertEquals(Set.of(d2), documentsOf("index"));
+        assertEquals(Set.of(d3), documentsOf("ranking"));
         assertEquals(3, index.docCount());
     }
 
     @Test
-    void termRepeatedInOneDocumentIsCounted() {
+    void storesOnePostingPerDocumentAndTerm() {
         Document repeated = new Document(4, "d.txt", "java java java");
         indexer.index(repeated);
 
-        assertEquals(Map.of(repeated, 3L), index.get("java"));
-        assertEquals(3, index.termFrequency("java", repeated));
+        assertEquals(1, index.get("java").size());
+    }
+
+    @Test
+    void storesThePositionOfEachToken() {
+        indexer.index(d1);
+
+        assertEquals(List.of(0), positionsOf("java", d1));
+        assertEquals(List.of(1), positionsOf("search", d1));
+        assertEquals(List.of(2), positionsOf("engine", d1));
+    }
+
+    @Test
+    void repeatedTermKeepsAllItsPositionsInOrder() {
+        Document doc = new Document(4, "d.txt", "java index java search java");
+        indexer.index(doc);
+
+        assertEquals(List.of(0, 2, 4), positionsOf("java", doc));
+        assertEquals(3, index.termFrequency("java", doc));
     }
 
     @Test
@@ -56,11 +87,11 @@ class IndexerTest {
         Document mixed = new Document(5, "e.txt", "Java JAVA java");
         indexer.index(mixed);
 
-        assertEquals(3, index.termFrequency("java", mixed));
+        assertEquals(List.of(0, 1, 2), positionsOf("java", mixed));
     }
 
     @Test
-    void unknownTermReturnsEmptyMap() {
+    void unknownTermReturnsEmptyList() {
         indexer.indexAll(List.of(d1, d2, d3));
 
         assertTrue(index.get("python").isEmpty());
