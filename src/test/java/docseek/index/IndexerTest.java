@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import docseek.analysis.SimpleTokenizer;
 import docseek.model.Document;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -27,30 +27,40 @@ class IndexerTest {
     void indexesOneDocument() {
         indexer.index(d1);
 
-        assertEquals(Set.of(d1), index.get("java"));
-        assertEquals(Set.of(d1), index.get("engine"));
+        assertEquals(Map.of(d1, 1L), index.get("java"));
+        assertEquals(Map.of(d1, 1L), index.get("engine"));
     }
 
     @Test
     void indexesAllDocumentsOfTinyCorpus() {
         indexer.indexAll(List.of(d1, d2, d3));
 
-        assertEquals(Set.of(d1, d2), index.get("java"));
-        assertEquals(Set.of(d1, d3), index.get("search"));
-        assertEquals(Set.of(d2), index.get("index"));
-        assertEquals(Set.of(d3), index.get("ranking"));
+        assertEquals(Map.of(d1, 1L, d2, 1L), index.get("java"));
+        assertEquals(Map.of(d1, 1L, d3, 1L), index.get("search"));
+        assertEquals(Map.of(d2, 1L), index.get("index"));
+        assertEquals(Map.of(d3, 1L), index.get("ranking"));
+        assertEquals(3, index.docCount());
     }
 
     @Test
-    void wordRepeatedInOneDocumentIsStoredOnce() {
+    void termRepeatedInOneDocumentIsCounted() {
         Document repeated = new Document(4, "d.txt", "java java java");
         indexer.index(repeated);
 
-        assertEquals(Set.of(repeated), index.get("java"));
+        assertEquals(Map.of(repeated, 3L), index.get("java"));
+        assertEquals(3, index.termFrequency("java", repeated));
     }
 
     @Test
-    void unknownWordReturnsEmptySet() {
+    void termIsCountedWhateverItsCase() {
+        Document mixed = new Document(5, "e.txt", "Java JAVA java");
+        indexer.index(mixed);
+
+        assertEquals(3, index.termFrequency("java", mixed));
+    }
+
+    @Test
+    void unknownTermReturnsEmptyMap() {
         indexer.indexAll(List.of(d1, d2, d3));
 
         assertTrue(index.get("python").isEmpty());

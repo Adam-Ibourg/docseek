@@ -5,17 +5,41 @@ import docseek.model.Document;
 
 public class InvertedIndex {
 
-    private final Map<String, Set<Document>> index = new HashMap<>();
+    private final Map<String, Map<Document, Long>> index = new HashMap<>();
 
-    public void add(String word, Document document){
-        index.computeIfAbsent(word, w -> new HashSet<>()).add(document);
+    public void add(String term, long count, Document document){
+        index.computeIfAbsent(term, t -> new HashMap<>()).put(document,count);
     }
 
-    public Set<Document> get(String word) {
-        Set<Document> documents = index.get(word);
+    public  Map<Document, Long> get(String term) {
+        Map<Document, Long> documents = index.get(term);
         if (documents == null) {
-            return Collections.emptySet();
+            return Collections.emptyMap();
         }
-        return Collections.unmodifiableSet(documents);
+        return Collections.unmodifiableMap(documents);
     }
+
+    public long docCount(){
+        return index.values().stream().map(Map::keySet).flatMap(Set::stream).distinct().count();
+    }
+
+
+    public long termFrequency(String term, Document d){
+        Map<Document, Long> documents = index.get(term);
+        if (documents == null) {
+            return 0;
+        }
+
+        Long termFreq = documents.get(d);
+        if (termFreq==null) {
+            return 0;
+        }
+
+        return termFreq;
+    }
+
+
+
+
+
 }

@@ -25,7 +25,7 @@ There is also an "explain" view that shows how each score was computed, so you c
 - Folder crawler with file type filters
 - Incremental re-indexing, only changed files are indexed again
 - Tokenizer with lowercasing, stop words and a Porter stemmer
-- Inverted index that keeps word positions
+- Inverted index that keeps term positions
 
 **Search**
 - Boolean queries with `AND`, `OR`, `NOT`
@@ -37,6 +37,10 @@ There is also an "explain" view that shows how each score was computed, so you c
 - Autocomplete from a sorted term list using binary search, weighted by term frequency
 - Highlighted snippets in results
 - Open a result in the default application
+
+## Docs
+
+Glossary, query syntax and decisions are in [docs/reference.md](docs/reference.md).
 
 ## Project coordinates
 

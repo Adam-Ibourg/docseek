@@ -4,6 +4,8 @@ import docseek.model.Document;
 import docseek.analysis.Tokenizer;
 import java.util.List;
 import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class Indexer {
 
@@ -17,9 +19,10 @@ public class Indexer {
 
     public void index(Document document) {
         List<String> tokens = tokenizer.tokenize(document.text());
-
-        for (String token: tokens){
-            index.add(token, document);
+        Map<String, Long> counts = tokens.stream()
+                .collect(Collectors.groupingBy(t -> t, Collectors.counting()));
+        for (final var entry: counts.entrySet()){
+            index.add(entry.getKey(),entry.getValue(), document);
         }
     }
 

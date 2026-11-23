@@ -6,8 +6,12 @@ import docseek.analysis.Tokenizer;
 import docseek.index.Indexer;
 import docseek.index.InvertedIndex;
 import docseek.model.Document;
+import docseek.model.Result;
+import docseek.rank.Ranker;
+import docseek.rank.TfIdfRanker;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +20,7 @@ class SearcherTest {
     private final Document d1 = new Document(1, "a.txt", "Java search engine");
     private final Document d2 = new Document(2, "b.txt", "Java inverted index");
     private final Document d3 = new Document(3, "c.txt", "ranking and search");
+    private final Document d4 = new Document(4, "d.txt", "user interface");
 
     private Searcher searcher;
 
@@ -23,34 +28,91 @@ class SearcherTest {
     void setUp() {
         Tokenizer tokenizer = new SimpleTokenizer();
         InvertedIndex index = new InvertedIndex();
-        new Indexer(tokenizer, index).indexAll(List.of(d1, d2, d3));
-        searcher = new Searcher(tokenizer, index);
+        new Indexer(tokenizer, index).indexAll(List.of(d1, d2, d3, d4));
+        searcher = new Searcher(tokenizer, index, new TfIdfRanker(index));
+    }
+
+    private Set<Document> documentsOf(List<Result> results) {
+        return results.stream().map(Result::getDocument).collect(Collectors.toSet());
     }
 
     @Test
-    void findsDocumentsForOneWord() {
-        assertEquals(Set.of(d1, d2), searcher.search("java"));
-        assertEquals(Set.of(d3), searcher.search("ranking"));
+    void findsDocumentsForOneTerm() {
+        assertEquals(Set.of(d1, d2), documentsOf(searcher.search("java")));
+        assertEquals(Set.of(d3), documentsOf(searcher.search("ranking")));
     }
 
     @Test
     void queryIsCaseInsensitive() {
-        assertEquals(Set.of(d1, d3), searcher.search("SEARCH"));
+        assertEquals(Set.of(d1, d3), documentsOf(searcher.search("SEARCH")));
     }
 
     @Test
-    void unknownWordReturnsEmptySet() {
+    void spaceBetweenTermsMeansOr() {
+        assertEquals(Set.of(d1, d2, d3), documentsOf(searcher.search("java ranking")));
+    }
+
+    @Test
+    void documentMatchingSeveralTermsAppearsOnce() {
+        assertEquals(1, searcher.search("java search").stream()
+                .filter(r -> r.getDocument().equals(d1))
+                .count());
+    }
+
+    @Test
+    void unknownTermsAreIgnoredInOrQuery() {
+        assertEquals(Set.of(d1, d2), documentsOf(searcher.search("java python")));
+    }
+
+    @Test
+    void documentMatchingMoreTermsComesFirst() {
+        List<Result> results = searcher.search("java search");
+
+        assertEquals(d1, results.get(0).getDocument());
+    }
+
+    @Test
+    void resultsAreSortedByScoreDescending() {
+        List<Result> results = searcher.search("java search index");
+
+        for (int i = 1; i < results.size(); i++) {
+            assertTrue(results.get(i - 1).getScore() >= results.get(i).getScore());
+        }
+    }
+
+    @Test
+    void matchingDocumentsHavePositiveScore() {
+        for (Result r : searcher.search("java search")) {
+            assertTrue(r.getScore() > 0);
+        }
+    }
+
+    @Test
+    void unknownTermReturnsEmptyList() {
         assertTrue(searcher.search("python").isEmpty());
     }
 
     @Test
-    void blankQueryReturnsEmptySet() {
+    void blankQueryReturnsEmptyList() {
         assertTrue(searcher.search("").isEmpty());
         assertTrue(searcher.search("   ").isEmpty());
     }
 
     @Test
-    void punctuationOnlyQueryReturnsEmptySet() {
+    void punctuationOnlyQueryReturnsEmptyList() {
         assertTrue(searcher.search("!!?").isEmpty());
+    }
+
+    @Test
+    void usesTheRankerToOrderResults() {
+        Tokenizer tokenizer = new SimpleTokenizer();
+        InvertedIndex index = new InvertedIndex();
+        new Indexer(tokenizer, index).indexAll(List.of(d1, d2, d3, d4));
+        Ranker byId = (terms, document) -> document.id();
+        Searcher fakeRanked = new Searcher(tokenizer, index, byId);
+
+        List<Result> results = fakeRanked.search("java");
+
+        assertEquals(List.of(d2, d1), results.stream().map(Result::getDocument).toList());
     }
 }

@@ -1,27 +1,36 @@
 package docseek.searcher;
 
 import docseek.analysis.Tokenizer;
-
 import docseek.index.InvertedIndex;
 import docseek.model.Document;
+import docseek.model.Result;
+import docseek.rank.Ranker;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 public class Searcher {
     private final Tokenizer tokenizer;
     private final InvertedIndex index;
-    public Searcher(Tokenizer tokenizer, InvertedIndex index){
+    private final Ranker ranker;
 
+    public Searcher(Tokenizer tokenizer, InvertedIndex index, Ranker ranker) {
         this.tokenizer = tokenizer;
         this.index = index;
+        this.ranker = ranker;
     }
 
+    public List<Result> search(String query) {
+        List<String> terms = tokenizer.tokenize(query).stream().distinct().toList();
+        if (terms.isEmpty()) return Collections.emptyList();
 
-    public Set<Document> search(String word){
-        List<String> tokens = tokenizer.tokenize(word);
-        if (tokens.isEmpty()) return new HashSet<>();
-        return index.get(tokens.get(0));
+        Set<Document> matches = new HashSet<>();
+        for (String term : terms) {
+            matches.addAll(index.get(term).keySet());
+        }
+
+        return matches.stream()
+                .map(doc -> new Result(doc, ranker.score(terms, doc)))
+                .sorted()
+                .toList();
     }
 }
