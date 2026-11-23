@@ -2,7 +2,10 @@ package docseek.index;
 
 import static org.junit.jupiter.api.Assertions.*;
 import docseek.model.Document;
-import java.util.Map;
+import docseek.model.Posting;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -19,29 +22,40 @@ class InvertedIndexTest {
         index = new InvertedIndex();
     }
 
-    @Test
-    void returnsDocumentsContainingTheTermWithTheirCount() {
-        index.add("java", 1, d1);
-        index.add("java", 2, d2);
-        index.add("ranking", 1, d3);
-
-        assertEquals(Map.of(d1, 1L, d2, 2L), index.get("java"));
-        assertEquals(Map.of(d3, 1L), index.get("ranking"));
+    private Set<Document> documentsOf(List<Posting> postings) {
+        return postings.stream().map(Posting::getDocument).collect(Collectors.toSet());
     }
 
     @Test
-    void returnsEmptyMapForUnknownTerm() {
-        index.add("java", 1, d1);
+    void returnsPostingsOfDocumentsContainingTheTerm() {
+        index.add("java", new Posting(d1, List.of(0)));
+        index.add("java", new Posting(d2, List.of(0, 1)));
+        index.add("ranking", new Posting(d3, List.of(0)));
+
+        assertEquals(Set.of(d1, d2), documentsOf(index.get("java")));
+        assertEquals(Set.of(d3), documentsOf(index.get("ranking")));
+    }
+
+    @Test
+    void keepsThePositionsOfEachPosting() {
+        index.add("java", new Posting(d2, List.of(0, 1)));
+
+        assertEquals(List.of(0, 1), index.get("java").get(0).getPositions());
+    }
+
+    @Test
+    void returnsEmptyListForUnknownTerm() {
+        index.add("java", new Posting(d1, List.of(0)));
 
         assertTrue(index.get("python").isEmpty());
     }
 
     @Test
-    void sameTermAddedTwiceForSameDocumentKeepsOneEntry() {
-        index.add("java", 1, d1);
-        index.add("java", 1, d1);
+    void returnedListCannotBeModified() {
+        index.add("java", new Posting(d1, List.of(0)));
 
-        assertEquals(1, index.get("java").size());
+        assertThrows(UnsupportedOperationException.class,
+                () -> index.get("java").add(new Posting(d2, List.of(0))));
     }
 
     @Test
@@ -51,32 +65,33 @@ class InvertedIndexTest {
 
     @Test
     void docCountCountsEachDocumentOnce() {
-        index.add("java", 1, d1);
-        index.add("search", 1, d1);
-        index.add("java", 2, d2);
-        index.add("ranking", 1, d3);
+        index.add("java", new Posting(d1, List.of(0)));
+        index.add("search", new Posting(d1, List.of(1)));
+        index.add("java", new Posting(d2, List.of(0, 1)));
+        index.add("index", new Posting(d2, List.of(2)));
+        index.add("ranking", new Posting(d3, List.of(0)));
 
         assertEquals(3, index.docCount());
     }
 
     @Test
-    void termFrequencyReturnsTheCount() {
-        index.add("java", 2, d2);
+    void termFrequencyIsTheNumberOfPositions() {
+        index.add("java", new Posting(d2, List.of(0, 1)));
 
         assertEquals(2, index.termFrequency("java", d2));
     }
 
     @Test
     void termFrequencyIsZeroForUnknownTerm() {
-        index.add("java", 1, d1);
+        index.add("java", new Posting(d1, List.of(0)));
 
         assertEquals(0, index.termFrequency("python", d1));
     }
 
     @Test
     void termFrequencyIsZeroForDocumentWithoutTheTerm() {
-        index.add("java", 1, d1);
-        index.add("ranking", 1, d3);
+        index.add("java", new Posting(d1, List.of(0)));
+        index.add("ranking", new Posting(d3, List.of(0)));
 
         assertEquals(0, index.termFrequency("java", d3));
     }

@@ -2,10 +2,13 @@ package docseek.index;
 
 import docseek.model.Document;
 import docseek.analysis.Tokenizer;
+import docseek.model.Posting;
+
 import java.util.List;
 import java.util.Collection;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class Indexer {
 
@@ -19,10 +22,16 @@ public class Indexer {
 
     public void index(Document document) {
         List<String> tokens = tokenizer.tokenize(document.text());
-        Map<String, Long> counts = tokens.stream()
-                .collect(Collectors.groupingBy(t -> t, Collectors.counting()));
-        for (final var entry: counts.entrySet()){
-            index.add(entry.getKey(),entry.getValue(), document);
+        Map<String,Posting> postings = IntStream.range(0, tokens.size())
+                .boxed()
+                .collect(Collectors.groupingBy(tokens::get))
+                .entrySet() // term -> [0,2,...
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey,e->new Posting(document,e.getValue())));
+
+
+        for (final var entry: postings.entrySet()){
+            index.add(entry.getKey(),entry.getValue());
         }
     }
 
