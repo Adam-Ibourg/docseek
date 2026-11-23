@@ -1,6 +1,7 @@
 package docseek.analysis;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import java.util.List;
 import java.util.Set;
 
@@ -8,9 +9,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StopwordFilterTest {
 
+    private StopwordFilter filter;
+
+    @BeforeEach
+    void setUp() {
+        filter = new StopwordFilter();
+    }
+
     @Test
     void removesDefaultStopwords() {
-        StopwordFilter filter = new StopwordFilter();
         List<String> tokens = List.of("the", "java", "is", "interesting");
         List<String> result = filter.filter(tokens);
         assertEquals(List.of("java", "interesting"), result);
@@ -18,7 +25,6 @@ class StopwordFilterTest {
 
     @Test
     void keepsTokensWhenNoStopwordsArePresent() {
-        StopwordFilter filter = new StopwordFilter();
         List<String> tokens = List.of("java", "programming");
         List<String> result = filter.filter(tokens);
         assertEquals(tokens, result);
@@ -26,7 +32,7 @@ class StopwordFilterTest {
 
     @Test
     void usesCustomStopwords() {
-        StopwordFilter filter = new StopwordFilter(Set.of("java"));
+        filter = new StopwordFilter(Set.of("java"));
         List<String> tokens = List.of("java", "python", "java");
         List<String> result = filter.filter(tokens);
         assertEquals(List.of("python"), result);
@@ -34,7 +40,6 @@ class StopwordFilterTest {
 
     @Test
     void doesNotModifyOriginalList() {
-        StopwordFilter filter = new StopwordFilter();
         List<String> tokens = List.of("the", "java");
         filter.filter(tokens);
         assertEquals(List.of("the", "java"), tokens);
