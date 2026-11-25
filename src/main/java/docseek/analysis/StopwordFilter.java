@@ -28,4 +28,8 @@ public class StopwordFilter {
         return result;
     }
 
+    public boolean isStopword(String term) {
+        return stopwords.contains(term);
+    }
+
 }
