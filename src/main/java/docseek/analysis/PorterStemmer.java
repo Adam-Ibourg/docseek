@@ -1,8 +1,26 @@
 package docseek.analysis;
 
-public class PorterStemmer {
+public class PorterStemmer implements Stemmer {
 
     private static final String VOWELS = "aeiou";
+    private static final String[][] STEP2 = {
+            {"ational", "ate"}, {"tional", "tion"}, {"enci", "ence"}, {"anci", "ance"},
+            {"izer", "ize"}, {"bli", "ble"}, {"alli", "al"}, {"entli", "ent"},
+            {"eli", "e"}, {"ousli", "ous"}, {"ization", "ize"}, {"ation", "ate"},
+            {"ator", "ate"}, {"alism", "al"}, {"iveness", "ive"}, {"fulness", "ful"},
+            {"ousness", "ous"}, {"aliti", "al"}, {"iviti", "ive"}, {"biliti", "ble"},
+            {"logi", "log"}
+    };
+    private static final String[][] STEP3 = {
+            {"icate", "ic"}, {"ative", ""}, {"alize", "al"}, {"iciti", "ic"},
+            {"ical", "ic"}, {"ful", ""}, {"ness", ""}
+    };
+    private static final String[][] STEP4 = {
+            {"al", ""}, {"ance", ""}, {"ence", ""}, {"er", ""}, {"ic", ""},
+            {"able", ""}, {"ible", ""}, {"ant", ""}, {"ement", ""}, {"ment", ""},
+            {"ent", ""}, {"ou", ""}, {"ism", ""}, {"ate", ""}, {"iti", ""},
+            {"ous", ""}, {"ive", ""}, {"ize", ""}
+    };
 
     public String stem(String word) {
         if (word.length() <= 2) return word;     // too short to be stemmed
@@ -11,6 +29,9 @@ public class PorterStemmer {
         word = step1a(word);
         word = step1b(word);
         word = step1c(word);
+        word = step2(word);
+        word=step3(word);
+        word=step4(word);
 
         return word;
     }
@@ -18,7 +39,7 @@ public class PorterStemmer {
     // first phase of porter's stemming algorithm
 
     // stemming plurals: first matching suffix wins (the longest one)
-    String step1a(String word) {
+    private String step1a(String word) {
         // ends with "sses" -> remove the last 2 letters
         if (word.endsWith("sses")) return word.substring(0, word.length()-2);
         // ends with "ies" -> remove the last 2 letters
@@ -32,7 +53,7 @@ public class PorterStemmer {
     }
 
     // stemming words ending with -ed / -ing
-    String step1b(String word) {
+    private String step1b(String word) {
         String stem;
 
         // 1. ends with "eed":
@@ -70,7 +91,7 @@ public class PorterStemmer {
     }
 
     // stemming words ending with y
-     String step1c(String word) {
+     private String step1c(String word) {
         // if word ends with "y" and containsVowel(word without the final "y")
         // -> return the word with the final "y" replaced by "i"
         if (word.endsWith("y") && containsVowel(word.substring(0, word.length()-1))){
@@ -87,8 +108,7 @@ public class PorterStemmer {
         if (VOWELS.indexOf(letter) >= 0) return false;
         // y -> position 0: consonant, otherwise: consonant only if the previous letter is not a consonant
         if (letter == 'y' && i == 0) return true;
-        if (letter == 'y' && isConsonant(word, i-1)) return false;
-        return true;
+        return letter != 'y' || !isConsonant(word, i - 1);
     }
 
     // true if the word has at least one vowel
@@ -104,9 +124,7 @@ public class PorterStemmer {
         if (word.length() >= 2) {
             char lastChar = word.charAt(word.length()-1);
             char beforeLastChar = word.charAt(word.length()-2);
-            if (lastChar == beforeLastChar && isConsonant(word, word.length()-1)){
-                return true;
-            }
+            return lastChar == beforeLastChar && isConsonant(word, word.length() - 1);
         }
         return false;
     }
@@ -115,13 +133,10 @@ public class PorterStemmer {
     private boolean endsWithCvc(String word) {
         if (word.length() >= 3) {
             char lastLetter = word.charAt(word.length()-1);
-            if ("wxy".indexOf(lastLetter) == -1 &&
+            return "wxy".indexOf(lastLetter) == -1 &&
                     isConsonant(word, word.length() - 1) &&
                     !isConsonant(word, word.length() - 2) &&
-                    isConsonant(word, word.length() - 3)
-                    ) {
-                return true;
-            }
+                    isConsonant(word, word.length() - 3);
         }
         return false;
     }
@@ -138,5 +153,42 @@ public class PorterStemmer {
 
         return measure;
     }
+
+
+    // stemming long derivational suffixes: relational -> relate
+    private String step2(String word) {
+        return replaceLongestSuffix(word,STEP2,0);
+    }
+
+    private String step3(String word) {
+        return replaceLongestSuffix(word, STEP3,0);
+    }
+
+    // removing the last suffix: adjustable -> adjust
+    private String step4(String word) {
+        if (word.endsWith("ion")) {
+            String stem = word.substring(0, word.length() - 3);
+            if (measure(stem) > 1 && (stem.endsWith("s") || stem.endsWith("t"))) return stem;
+            return word;
+        }
+        return replaceLongestSuffix(word, STEP4, 1);
+    }
+
+    // finds the longest matching suffix, replaces it only if measure(stem) > minMeasure
+    // if the longest suffix fails the condition, the word is returned unchanged
+    private String replaceLongestSuffix(String word,String[][] rules,int minMeasure) {
+        String[] best = null;
+        for (String[] rule : rules) {
+            if (word.endsWith(rule[0]) && (best == null || rule[0].length() > best[0].length())) {
+                best = rule;
+            }
+        }
+        if (best == null) return word;
+
+        String stem = word.substring(0, word.length() - best[0].length());
+        if (measure(stem) > minMeasure) return stem + best[1];
+        return word;
+    }
+
 
 }
