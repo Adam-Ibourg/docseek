@@ -30,8 +30,9 @@ public class PorterStemmer implements Stemmer {
         word = step1b(word);
         word = step1c(word);
         word = step2(word);
-        word=step3(word);
-        word=step4(word);
+        word = step3(word);
+        word = step4(word);
+        word = step5(word);
 
         return word;
     }
@@ -190,5 +191,19 @@ public class PorterStemmer implements Stemmer {
         return word;
     }
 
+    // final step: handling final "e" and double "l"
+    private String step5(String word) {
+        if (word.endsWith("e")) {
+            String stem = word.substring(0, word.length() - 1);
+            int m = measure(stem);
+            if (m > 1 || (m == 1 && !endsWithCvc(stem))) {
+                word = stem;
+            }
+        }
+        if (word.endsWith("ll") && measure(word) > 1) {
+            word = word.substring(0, word.length() - 1);
+        }
+        return word;
+    }
 
 }
