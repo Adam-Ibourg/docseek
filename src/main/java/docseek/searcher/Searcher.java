@@ -1,28 +1,29 @@
 package docseek.searcher;
 
-import docseek.analysis.Tokenizer;
+import docseek.analysis.Analyzer;
 import docseek.index.InvertedIndex;
 import docseek.model.Document;
 import docseek.model.Posting;
 import docseek.model.Result;
 import docseek.rank.Ranker;
+import docseek.model.Token;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class Searcher {
-    private final Tokenizer tokenizer;
+    private final Analyzer analyzer;
     private final InvertedIndex index;
     private final Ranker ranker;
 
-    public Searcher(Tokenizer tokenizer, InvertedIndex index, Ranker ranker) {
-        this.tokenizer = tokenizer;
+    public Searcher(Analyzer analyzer, InvertedIndex index, Ranker ranker) {
+        this.analyzer = analyzer;
         this.index = index;
         this.ranker = ranker;
     }
 
     public List<Result> search(String query) {
-        List<String> terms = tokenizer.tokenize(query).stream().distinct().toList();
+        List<String> terms = analyzer.analyze(query).stream().map(Token::term).distinct().toList();
         if (terms.isEmpty()) return Collections.emptyList();
 
         Set<Document> matches = new HashSet<>();
