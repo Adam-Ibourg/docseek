@@ -27,13 +27,14 @@ In the index and ranking, always say **term**.
 | `java search` | `java` OR `search` | now |
 | `JAVA` | same as `java` | now |
 | empty or `!!` | no results | now |
-| `java AND search` | both terms | later |
-| `NOT python` | all documents without `python` | later |
-| `java NOT python` | same as `java AND NOT python` | later |
-| `java OR NOT python` | `java`, or any document without `python` | later |
-| `(java OR kotlin) AND test` | parentheses group | later |
-| `"inverted index"` | exact phrase | later |
-| `java and search` | lowercase `and`/`or`/`not` are words (stopwords) | later |
+| `java AND search` | both terms | now |
+| `NOT python` | all documents without `python` | now |
+| `java NOT python` | same as `java AND NOT python` | now |
+| `java OR NOT python` | `java`, or any document without `python` | now |
+| `(java OR kotlin) AND test` | parentheses group | now |
+| `"inverted index"` | exact phrase | now |
+| `"state of the art"` | stopwords keep their place: `state`, any 2 words, `art` | now |
+| `java and search` | lowercase `and`/`or`/`not` are words (stopwords) | now |
 
 Priority: `NOT` first, then `AND`, then `OR` and space. Wrong syntax (unclosed `"` or `(`, extra `)`, empty `()`, operator with nothing on one side) is an error shown to the user. Empty queries and stopword-only queries are not errors, they give no results.
 
@@ -47,3 +48,4 @@ Every rule here has a test.
 | 2026-12-12 | Operators only in uppercase | lets users search the words `and`, `or`, `not` |
 | 2026-12-12 | `NOT x` means all documents without `x` | normal boolean logic, `NOT` works alone and after `OR` |
 | 2026-12-12 | Wrong query syntax is an error | the user sees the mistake instead of getting different results silently |
+| 2026-12-12 | Equal scores are sorted by path | the same query always gives the same order |

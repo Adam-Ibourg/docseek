@@ -14,4 +14,9 @@ public record NotNode(QueryNode child) implements QueryNode {
         docs.removeAll(child.interpret(index));
         return docs;
     }
+
+    @Override
+    public Set<String> positiveTerms() {
+        return Set.of();
+    }
 }

@@ -15,4 +15,9 @@ public record TermNode(String term) implements QueryNode {
                 .map(Posting::getDocument)
                 .collect(Collectors.toSet());
     }
+
+    @Override
+    public Set<String> positiveTerms() {
+        return Set.of(term);
+    }
 }
