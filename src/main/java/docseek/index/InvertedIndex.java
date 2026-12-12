@@ -8,12 +8,15 @@ public class InvertedIndex {
 
     private final Map<String, List<Posting>> index = new HashMap<>();
     private final Map<Document, Integer> documentLengths = new HashMap<>();
+    private final Map<String, Document> documentsByPath = new HashMap<>();
 
     public void addDocument(Document d) {
+        documentsByPath.put(d.path(), d);
         documentLengths.putIfAbsent(d, 0);
     }
 
     public void add(String term, Posting posting) {
+        documentsByPath.put(posting.getDocument().path(), posting.getDocument());
         index.computeIfAbsent(term, t->new ArrayList<>()).add(posting);
         documentLengths.merge(posting.getDocument(), posting.tf(), Integer::sum);
     }
@@ -54,9 +57,12 @@ public class InvertedIndex {
     }
 
     public void remove(Document d) {
-        index.values().forEach(list -> list.removeIf(p -> p.getDocument().equals(d)));
+        Document old = documentsByPath.remove(d.path());
+        if (old == null) return;
+
+        documentLengths.remove(old);
+        index.values().forEach(list -> list.removeIf(p -> p.getDocument().equals(old)));
         index.values().removeIf(List::isEmpty);
-        documentLengths.remove(d);
     }
 
     public long termFrequency(String term, Document d){

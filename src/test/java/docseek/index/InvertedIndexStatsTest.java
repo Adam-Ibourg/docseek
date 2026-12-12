@@ -99,4 +99,21 @@ class InvertedIndexStatsTest {
         assertEquals(3, index.docCount());
         assertEquals(2, index.docFrequency("java"));
     }
+
+    @Test
+    void removeMatchesADocumentByPath() {
+        index.remove(new Document(1, "a.txt", "python search"));
+
+        assertEquals(Set.of(d2, d3), index.allDocuments());
+        assertFalse(index.terms().contains("index"));
+    }
+
+    @Test
+    void indexingADocumentTwiceDoesNotDuplicateIt() {
+        indexer.index(d1);
+
+        assertEquals(3, index.docCount());
+        assertEquals(3, index.docLength(d1));
+        assertEquals(2, index.get("java").size());
+    }
 }
