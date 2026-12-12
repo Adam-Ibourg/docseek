@@ -1,8 +1,7 @@
 package docseek.searcher;
 
 import static org.junit.jupiter.api.Assertions.*;
-import docseek.analysis.SimpleTokenizer;
-import docseek.analysis.Tokenizer;
+import docseek.analysis.*;
 import docseek.index.Indexer;
 import docseek.index.InvertedIndex;
 import docseek.model.Document;
@@ -26,10 +25,10 @@ class SearcherTest {
 
     @BeforeEach
     void setUp() {
-        Tokenizer tokenizer = new SimpleTokenizer();
+        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
         InvertedIndex index = new InvertedIndex();
-        new Indexer(tokenizer, index).indexAll(List.of(d1, d2, d3, d4));
-        searcher = new Searcher(tokenizer, index, new TfIdfRanker(index));
+        new Indexer(analyzer, index).indexAll(List.of(d1, d2, d3, d4));
+        searcher = new Searcher(analyzer, index, new TfIdfRanker(index));
     }
 
     private Set<Document> documentsOf(List<Result> results) {
@@ -105,14 +104,25 @@ class SearcherTest {
 
     @Test
     void usesTheRankerToOrderResults() {
-        Tokenizer tokenizer = new SimpleTokenizer();
+        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
         InvertedIndex index = new InvertedIndex();
-        new Indexer(tokenizer, index).indexAll(List.of(d1, d2, d3, d4));
+        new Indexer(analyzer, index).indexAll(List.of(d1, d2, d3, d4));
         Ranker byId = (terms, document) -> document.id();
-        Searcher fakeRanked = new Searcher(tokenizer, index, byId);
+        Searcher fakeRanked = new Searcher(analyzer, index, byId);
 
         List<Result> results = fakeRanked.search("java");
 
         assertEquals(List.of(d2, d1), results.stream().map(Result::getDocument).toList());
+    }
+
+    @Test
+    void queryMatchesAnotherFormOfTheWord() {
+        Document doc = new Document(5, "e.txt", "running");
+        InvertedIndex index = new InvertedIndex();
+        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
+        new Indexer(analyzer, index).index(doc);
+        Searcher s = new Searcher(analyzer, index, new TfIdfRanker(index));
+
+        assertEquals(Set.of(doc), documentsOf(s.search("runs")));
     }
 }

@@ -1,7 +1,7 @@
 package docseek.rank;
 
 import static org.junit.jupiter.api.Assertions.*;
-import docseek.analysis.SimpleTokenizer;
+import docseek.analysis.*;
 import docseek.index.Indexer;
 import docseek.index.InvertedIndex;
 import docseek.model.Document;
@@ -23,7 +23,8 @@ class TfIdfRankerTest {
     @BeforeEach
     void setUp() {
         InvertedIndex index = new InvertedIndex();
-        new Indexer(new SimpleTokenizer(), index).indexAll(List.of(d1, d2, d3, d4));
+        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
+        new Indexer(analyzer, index).indexAll(List.of(d1, d2, d3, d4));
         ranker = new TfIdfRanker(index);
     }
 
@@ -45,12 +46,12 @@ class TfIdfRankerTest {
 
     @Test
     void rareTermScoresHigherThanCommonTerm() {
-        assertTrue(ranker.score(List.of("ranking"), d3) > ranker.score(List.of("java"), d1));
+        assertTrue(ranker.score(List.of("rank"), d3) > ranker.score(List.of("java"), d1));
     }
 
     @Test
     void documentWithoutTheTermScoresZero() {
-        assertEquals(0.0, ranker.score(List.of("ranking"), d1), DELTA);
+        assertEquals(0.0, ranker.score(List.of("rank"), d1), DELTA);
     }
 
     @Test
@@ -63,7 +64,8 @@ class TfIdfRankerTest {
         InvertedIndex index = new InvertedIndex();
         Document a = new Document(1, "a.txt", "java");
         Document b = new Document(2, "b.txt", "java search");
-        new Indexer(new SimpleTokenizer(), index).indexAll(List.of(a, b));
+        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
+        new Indexer(analyzer, index).indexAll(List.of(a, b));
 
         assertEquals(0.0, new TfIdfRanker(index).score(List.of("java"), b), DELTA);
     }

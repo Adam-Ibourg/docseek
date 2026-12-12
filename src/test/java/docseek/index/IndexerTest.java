@@ -1,7 +1,8 @@
 package docseek.index;
 
 import static org.junit.jupiter.api.Assertions.*;
-import docseek.analysis.SimpleTokenizer;
+
+import docseek.analysis.*;
 import docseek.model.Document;
 import docseek.model.Posting;
 import java.util.List;
@@ -22,7 +23,8 @@ class IndexerTest {
     @BeforeEach
     void setUp() {
         index = new InvertedIndex();
-        indexer = new Indexer(new SimpleTokenizer(), index);
+        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
+        indexer = new Indexer(analyzer, index);
     }
 
     private Set<Document> documentsOf(String term) {
@@ -42,7 +44,7 @@ class IndexerTest {
         indexer.index(d1);
 
         assertEquals(Set.of(d1), documentsOf("java"));
-        assertEquals(Set.of(d1), documentsOf("engine"));
+        assertEquals(Set.of(d1), documentsOf("engin"));
     }
 
     @Test
@@ -52,7 +54,7 @@ class IndexerTest {
         assertEquals(Set.of(d1, d2), documentsOf("java"));
         assertEquals(Set.of(d1, d3), documentsOf("search"));
         assertEquals(Set.of(d2), documentsOf("index"));
-        assertEquals(Set.of(d3), documentsOf("ranking"));
+        assertEquals(Set.of(d3), documentsOf("rank"));
         assertEquals(3, index.docCount());
     }
 
@@ -70,7 +72,7 @@ class IndexerTest {
 
         assertEquals(List.of(0), positionsOf("java", d1));
         assertEquals(List.of(1), positionsOf("search", d1));
-        assertEquals(List.of(2), positionsOf("engine", d1));
+        assertEquals(List.of(2), positionsOf("engin", d1));
     }
 
     @Test
@@ -95,5 +97,20 @@ class IndexerTest {
         indexer.indexAll(List.of(d1, d2, d3));
 
         assertTrue(index.get("python").isEmpty());
+    }
+
+    @Test
+    void stopwordsAreNotIndexed() {
+        indexer.index(new Document(6, "f.txt", "the java index"));
+
+        assertTrue(index.get("the").isEmpty());
+    }
+
+    @Test
+    void removedStopwordsKeepOriginalPositions() {
+        Document doc = new Document(6, "f.txt", "the java index");
+        indexer.index(doc);
+
+        assertEquals(List.of(1), positionsOf("java", doc));
     }
 }
