@@ -7,9 +7,18 @@ import docseek.model.Posting;
 public class InvertedIndex {
 
     private final Map<String, List<Posting>> index = new HashMap<>();
+    private final Map<Document, Integer> documentLengths = new HashMap<>();
+    private final Map<String, Document> documentsByPath = new HashMap<>();
 
-    public void add(String term,  Posting posting){
+    public void addDocument(Document d) {
+        documentsByPath.put(d.path(), d);
+        documentLengths.putIfAbsent(d, 0);
+    }
+
+    public void add(String term, Posting posting) {
+        documentsByPath.put(posting.getDocument().path(), posting.getDocument());
         index.computeIfAbsent(term, t->new ArrayList<>()).add(posting);
+        documentLengths.merge(posting.getDocument(), posting.tf(), Integer::sum);
     }
 
     public List<Posting>  get(String term) {
@@ -21,9 +30,40 @@ public class InvertedIndex {
     }
 
     public long docCount(){
-        return index.values().stream().flatMap(List::stream).map(Posting::getDocument).distinct().count();
+        return documentLengths.size();
     }
 
+    public long docFrequency(String term) {
+        return get(term).size();
+    }
+
+    public int docLength(Document d) {
+        return documentLengths.getOrDefault(d, 0);
+    }
+
+    public double averageDocLength() {
+        return documentLengths.values().stream()
+                .mapToInt(Integer::intValue)
+                .average()
+                .orElse(0);
+    }
+
+    public Set<Document> allDocuments() {
+        return Collections.unmodifiableSet(documentLengths.keySet());
+    }
+
+    public Set<String> terms() {
+        return Collections.unmodifiableSet(index.keySet());
+    }
+
+    public void remove(Document d) {
+        Document old = documentsByPath.remove(d.path());
+        if (old == null) return;
+
+        documentLengths.remove(old);
+        index.values().forEach(list -> list.removeIf(p -> p.getDocument().equals(old)));
+        index.values().removeIf(List::isEmpty);
+    }
 
     public long termFrequency(String term, Document d){
         List<Posting> postings = index.get(term);
@@ -38,9 +78,5 @@ public class InvertedIndex {
 
         return posting.tf();
     }
-
-
-
-
 
 }
