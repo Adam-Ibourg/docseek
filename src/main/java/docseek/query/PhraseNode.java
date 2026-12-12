@@ -54,4 +54,13 @@ public record PhraseNode(List<Token> tokens) implements QueryNode {
         return results;
     }
 
+    @Override
+    public Set<String> positiveTerms() {
+        Set<String> terms = new HashSet<>();
+        for (Token t : tokens) {
+            terms.add(t.term());
+        }
+        return terms;
+    }
+
 }

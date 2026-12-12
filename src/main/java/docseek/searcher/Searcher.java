@@ -1,39 +1,44 @@
 package docseek.searcher;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+
 import docseek.analysis.Analyzer;
 import docseek.index.InvertedIndex;
 import docseek.model.Document;
-import docseek.model.Posting;
 import docseek.model.Result;
+import docseek.query.QueryNode;
+import docseek.query.QueryParser;
 import docseek.rank.Ranker;
-import docseek.model.Token;
-
-import java.util.*;
-import java.util.stream.Collectors;
 
 public class Searcher {
-    private final Analyzer analyzer;
+
     private final InvertedIndex index;
     private final Ranker ranker;
+    private final QueryParser parser;
 
     public Searcher(Analyzer analyzer, InvertedIndex index, Ranker ranker) {
-        this.analyzer = analyzer;
+
         this.index = index;
         this.ranker = ranker;
+        this.parser = new QueryParser(analyzer);
     }
 
     public List<Result> search(String query) {
-        List<String> terms = analyzer.analyze(query).stream().map(Token::term).distinct().toList();
-        if (terms.isEmpty()) return Collections.emptyList();
 
-        Set<Document> matches = new HashSet<>();
-        for (String term : terms) {
-            matches.addAll(index.get(term).stream().map(Posting::getDocument).collect(Collectors.toSet()));
+        QueryNode queryNode = parser.parse(query);
+        if (queryNode == null) {
+            return List.of();
         }
 
-        return matches.stream()
+        Set<Document> candidates = queryNode.interpret(index);
+        List<String> terms = new ArrayList<>(queryNode.positiveTerms());
+        return candidates.stream()
                 .map(doc -> new Result(doc, ranker.score(terms, doc)))
-                .sorted()
+                .sorted(Comparator.comparingDouble(Result::getScore).reversed()
+                        .thenComparing(r -> r.getDocument().path()))
                 .toList();
     }
 }

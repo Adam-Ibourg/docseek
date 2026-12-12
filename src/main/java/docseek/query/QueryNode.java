@@ -9,5 +9,8 @@ public interface  QueryNode {
 
     Set<Document> interpret(InvertedIndex index);
 
+    Set<String> positiveTerms();
+
+
 
 }

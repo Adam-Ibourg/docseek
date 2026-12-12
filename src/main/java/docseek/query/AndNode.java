@@ -15,4 +15,11 @@ public record AndNode(QueryNode left, QueryNode right) implements QueryNode {
         result.retainAll(right.interpret(index));
         return result;
     }
+
+    @Override
+    public Set<String> positiveTerms() {
+        Set<String> terms = new HashSet<>(left.positiveTerms());
+        terms.addAll(right.positiveTerms());
+        return  terms;
+    }
 }
