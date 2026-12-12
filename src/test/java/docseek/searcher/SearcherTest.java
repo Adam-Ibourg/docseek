@@ -25,7 +25,7 @@ class SearcherTest {
 
     @BeforeEach
     void setUp() {
-        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
+        Analyzer analyzer = TestAnalyzers.standard();
         InvertedIndex index = new InvertedIndex();
         new Indexer(analyzer, index).indexAll(List.of(d1, d2, d3, d4));
         searcher = new Searcher(analyzer, index, new TfIdfRanker(index));
@@ -119,10 +119,16 @@ class SearcherTest {
     void queryMatchesAnotherFormOfTheWord() {
         Document doc = new Document(5, "e.txt", "running");
         InvertedIndex index = new InvertedIndex();
-        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
+        Analyzer analyzer = TestAnalyzers.standard();
         new Indexer(analyzer, index).index(doc);
         Searcher s = new Searcher(analyzer, index, new TfIdfRanker(index));
 
         assertEquals(Set.of(doc), documentsOf(s.search("runs")));
+    }
+
+    @Test
+    void stopwordOnlyQueryReturnsEmptyList() {
+        assertTrue(searcher.search("the").isEmpty());
+        assertTrue(searcher.search("and").isEmpty());
     }
 }

@@ -23,8 +23,7 @@ class IndexerTest {
     @BeforeEach
     void setUp() {
         index = new InvertedIndex();
-        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
-        indexer = new Indexer(analyzer, index);
+        indexer = new Indexer(TestAnalyzers.standard(), index);
     }
 
     private Set<Document> documentsOf(String term) {

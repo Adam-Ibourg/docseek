@@ -23,8 +23,7 @@ class TfIdfRankerTest {
     @BeforeEach
     void setUp() {
         InvertedIndex index = new InvertedIndex();
-        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
-        new Indexer(analyzer, index).indexAll(List.of(d1, d2, d3, d4));
+        new Indexer(TestAnalyzers.standard(), index).indexAll(List.of(d1, d2, d3, d4));
         ranker = new TfIdfRanker(index);
     }
 
@@ -64,8 +63,7 @@ class TfIdfRankerTest {
         InvertedIndex index = new InvertedIndex();
         Document a = new Document(1, "a.txt", "java");
         Document b = new Document(2, "b.txt", "java search");
-        Analyzer analyzer = new StandardAnalyzer(new SimpleTokenizer(), new StopwordFilter(), new PorterStemmer());
-        new Indexer(analyzer, index).indexAll(List.of(a, b));
+        new Indexer(TestAnalyzers.standard(), index).indexAll(List.of(a, b));
 
         assertEquals(0.0, new TfIdfRanker(index).score(List.of("java"), b), DELTA);
     }
