@@ -1,5 +1,12 @@
 package docseek.query;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 import static docseek.query.QueryTokenType.AND;
 import static docseek.query.QueryTokenType.LPAREN;
 import static docseek.query.QueryTokenType.NOT;
@@ -7,12 +14,6 @@ import static docseek.query.QueryTokenType.OR;
 import static docseek.query.QueryTokenType.PHRASE;
 import static docseek.query.QueryTokenType.RPAREN;
 import static docseek.query.QueryTokenType.WORD;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 
 class QueryTokenizerTest {
 
@@ -35,6 +36,14 @@ class QueryTokenizerTest {
     @Test
     void onlySpacesGivesNoTokens() {
         assertTrue(tokenizer.tokenize("   \t  ").isEmpty());
+    }
+
+
+    @Test
+    void nonBreakingSpaceSplitsWords() {
+        assertEquals(
+                List.of(token(WORD, "java"), token(WORD, "search")),
+                tokenizer.tokenize("java search"));
     }
 
     @Test
