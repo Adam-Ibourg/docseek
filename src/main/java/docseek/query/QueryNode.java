@@ -3,10 +3,11 @@ package docseek.query;
 import java.util.Set;
 
 import docseek.index.InvertedIndex;
+import docseek.model.Document;
 
 public interface  QueryNode {
 
-    Set<Integer> interpret(InvertedIndex index);
+    Set<Document> interpret(InvertedIndex index);
 
 
 }

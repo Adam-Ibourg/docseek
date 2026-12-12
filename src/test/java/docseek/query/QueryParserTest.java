@@ -1,10 +1,9 @@
 package docseek.query;
 
-// Disabled until the query tokenizer is done. Uncomment when starting the parser.
-/*
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import docseek.analysis.PorterStemmer;
 import docseek.analysis.SimpleTokenizer;
@@ -39,8 +38,8 @@ class QueryParserTest {
         return new OrNode(left, right);
     }
 
-    private static QueryNode not(QueryNode left, QueryNode right) {
-        return new NotNode(left, right);
+    private static QueryNode not(QueryNode child) {
+        return new NotNode(child);
     }
 
     private static QueryNode phrase(Token... tokens) {
@@ -133,30 +132,45 @@ class QueryParserTest {
     class Not {
 
         @Test
-        void twoTerms() {
-            assertEquals(not(term("java"), term("python")), parser.parse("java NOT python"));
+        void notAlone() {
+            assertEquals(not(term("python")), parser.parse("NOT python"));
+        }
+
+        @Test
+        void betweenTermsMeansAndNot() {
+            assertEquals(and(term("java"), not(term("python"))), parser.parse("java NOT python"));
+        }
+
+        @Test
+        void andNotGivesSameTreeAsNot() {
+            assertEquals(parser.parse("java NOT python"), parser.parse("java AND NOT python"));
         }
 
         @Test
         void chainGroupsFromTheLeft() {
             assertEquals(
-                    not(not(term("java"), term("python")), term("kotlin")),
+                    and(and(term("java"), not(term("python"))), not(term("kotlin"))),
                     parser.parse("java NOT python NOT kotlin"));
         }
 
         @Test
-        void andNotMeansNot() {
-            assertEquals(not(term("java"), term("python")), parser.parse("java AND NOT python"));
+        void orNot() {
+            assertEquals(or(term("java"), not(term("search"))), parser.parse("java OR NOT search"));
         }
 
         @Test
-        void notAloneGivesNothing() {
-            assertNull(parser.parse("NOT python"));
+        void notInsideGroup() {
+            assertEquals(or(term("java"), not(term("python"))), parser.parse("java OR (NOT python)"));
         }
 
         @Test
-        void notAtTheStartOfAGroupGivesNothingForThatGroup() {
-            assertEquals(term("java"), parser.parse("java OR (NOT python)"));
+        void notBeforeGroup() {
+            assertEquals(not(or(term("java"), term("search"))), parser.parse("NOT (java OR search)"));
+        }
+
+        @Test
+        void doubleNotIsKept() {
+            assertEquals(not(not(term("java"))), parser.parse("NOT NOT java"));
         }
     }
 
@@ -187,22 +201,32 @@ class QueryParserTest {
         @Test
         void notBindsTighterThanOr() {
             assertEquals(
-                    or(term("java"), not(term("search"), term("python"))),
+                    or(term("java"), and(term("search"), not(term("python")))),
                     parser.parse("java OR search NOT python"));
         }
 
         @Test
         void andThenNotGroupFromTheLeft() {
             assertEquals(
-                    not(and(term("java"), term("search")), term("python")),
+                    and(and(term("java"), term("search")), not(term("python"))),
                     parser.parse("java AND search NOT python"));
         }
 
         @Test
         void notThenAndGroupFromTheLeft() {
             assertEquals(
-                    and(not(term("java"), term("python")), term("search")),
+                    and(and(term("java"), not(term("python"))), term("search")),
                     parser.parse("java NOT python AND search"));
+        }
+
+        @Test
+        void leadingNotBindsOnlyToNextTerm() {
+            assertEquals(and(not(term("java")), term("search")), parser.parse("NOT java AND search"));
+        }
+
+        @Test
+        void leadingNotThenSpace() {
+            assertEquals(or(not(term("java")), term("search")), parser.parse("NOT java search"));
         }
 
         @Test
@@ -240,7 +264,7 @@ class QueryParserTest {
         @Test
         void groupAfterNot() {
             assertEquals(
-                    not(term("java"), or(term("python"), term("kotlin"))),
+                    and(term("java"), not(or(term("python"), term("kotlin")))),
                     parser.parse("java NOT (python OR kotlin)"));
         }
 
@@ -252,7 +276,7 @@ class QueryParserTest {
         @Test
         void nestedGroups() {
             assertEquals(
-                    not(or(term("java"), and(term("search"), term("engin"))), term("python")),
+                    and(or(term("java"), and(term("search"), term("engin"))), not(term("python"))),
                     parser.parse("(java OR (search AND engine)) NOT python"));
         }
 
@@ -365,13 +389,18 @@ class QueryParserTest {
         }
 
         @Test
+        void notOnlyStopwordGivesNothing() {
+            assertNull(parser.parse("NOT the"));
+        }
+
+        @Test
         void phraseOfOnlyStopwordsGivesNothing() {
             assertNull(parser.parse("\"of the\""));
         }
     }
 
     @Nested
-    class BadInput {
+    class EmptyQueries {
 
         @Test
         void emptyQuery() {
@@ -389,66 +418,107 @@ class QueryParserTest {
         }
 
         @Test
+        void emptyQuotes() {
+            assertNull(parser.parse("\"\""));
+        }
+    }
+
+    @Nested
+    class SyntaxErrors {
+
+        private void assertSyntaxError(String query) {
+            assertThrows(QuerySyntaxException.class, () -> parser.parse(query));
+        }
+
+        @Test
         void onlyOperators() {
-            assertNull(parser.parse("AND OR NOT"));
+            assertSyntaxError("AND OR NOT");
+        }
+
+        @Test
+        void notAlone() {
+            assertSyntaxError("NOT");
         }
 
         @Test
         void operatorAtTheEnd() {
-            assertEquals(term("java"), parser.parse("java AND"));
+            assertSyntaxError("java AND");
         }
 
         @Test
         void operatorAtTheStart() {
-            assertEquals(term("java"), parser.parse("AND java"));
+            assertSyntaxError("AND java");
+        }
+
+        @Test
+        void notAtTheEnd() {
+            assertSyntaxError("java NOT");
         }
 
         @Test
         void orAtTheEnd() {
-            assertEquals(term("java"), parser.parse("java OR"));
+            assertSyntaxError("java OR");
+        }
+
+        @Test
+        void orAtTheStart() {
+            assertSyntaxError("OR java");
         }
 
         @Test
         void doubleAnd() {
-            assertEquals(and(term("java"), term("search")), parser.parse("java AND AND search"));
+            assertSyntaxError("java AND AND search");
         }
 
         @Test
         void doubleOr() {
-            assertEquals(or(term("java"), term("search")), parser.parse("java OR OR search"));
+            assertSyntaxError("java OR OR search");
+        }
+
+        @Test
+        void andThenOr() {
+            assertSyntaxError("java AND OR search");
         }
 
         @Test
         void unclosedQuote() {
-            assertEquals(
-                    or(term("java"), phrase(at("invert", 0), at("index", 1))),
-                    parser.parse("java \"inverted index"));
-        }
-
-        @Test
-        void emptyQuotes() {
-            assertNull(parser.parse("\"\""));
+            assertSyntaxError("java \"inverted index");
         }
 
         @Test
         void unclosedParenthesis() {
-            assertEquals(or(term("java"), term("search")), parser.parse("(java OR search"));
+            assertSyntaxError("(java OR search");
+        }
+
+        @Test
+        void openParenthesisAtTheEnd() {
+            assertSyntaxError("java (");
         }
 
         @Test
         void extraClosingParenthesis() {
-            assertEquals(and(term("java"), term("search")), parser.parse("java) AND search"));
+            assertSyntaxError("java) AND search");
+        }
+
+        @Test
+        void onlyClosingParenthesis() {
+            assertSyntaxError(")");
         }
 
         @Test
         void onlyParentheses() {
-            assertNull(parser.parse("()"));
+            assertSyntaxError("()");
         }
 
         @Test
-        void emptyGroupIsDropped() {
-            assertEquals(term("java"), parser.parse("java AND ()"));
+        void emptyGroup() {
+            assertSyntaxError("java AND ()");
+        }
+
+        @Test
+        void errorMessageNamesTheProblem() {
+            QuerySyntaxException e = assertThrows(QuerySyntaxException.class, () -> parser.parse("(java"));
+            assertEquals("missing )", e.getMessage());
         }
     }
 }
-*/

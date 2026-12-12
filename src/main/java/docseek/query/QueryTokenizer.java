@@ -10,13 +10,14 @@ import java.util.function.Supplier;
 
 public class QueryTokenizer {
 
+    
     private static Map<String, Supplier<QueryToken>> operatorsMap = Map.of(
             "AND", () -> new QueryToken(QueryTokenType.AND, "AND"),
             "OR", () -> new QueryToken(QueryTokenType.OR, "OR"),
             "NOT", () -> new QueryToken(QueryTokenType.NOT, "NOT")
     );
 
-    public List<QueryToken> tokenize(String query) {
+    static public List<QueryToken> tokenize(String query) {
 
         Deque<QueryToken> parseStack = new ArrayDeque<>();
 
