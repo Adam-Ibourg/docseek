@@ -21,6 +21,7 @@ public class Indexer {
     }
 
     public void index(Document document) {
+        index.addDocument(document);
         Map<String, List<Integer>> positions = analyzer.analyze(document.text())
                 .stream()
                 .collect(Collectors.groupingBy(
