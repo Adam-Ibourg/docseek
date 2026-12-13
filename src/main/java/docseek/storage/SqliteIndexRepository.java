@@ -4,8 +4,6 @@ import docseek.index.IndexStats;
 import docseek.index.InvertedIndex;
 import docseek.model.Document;
 import docseek.model.Posting;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -29,15 +27,26 @@ public class SqliteIndexRepository implements IndexRepository {
         this.postings = postings;
     }
 
-    // replaces everything stored; on failure the previous data stays
     public void save(InvertedIndex index) {
+        Map<Path, FileStamp> stamps = new HashMap<>();
+        for (Document d : index.allDocuments()) {
+            stamps.put(d.path(), FileStamp.of(d.path()));
+        }
+        save(index, stamps);
+    }
+
+    // replaces everything stored; on failure the previous data stays
+    public void save(InvertedIndex index, Map<Path, FileStamp> stamps) {
         database.inTransaction(() -> {
             postings.deleteAll();
             terms.deleteAll();
             documents.deleteAll();
 
             documents.insertAll(index.allDocuments().stream()
-                    .map(d -> toRow(d, index.docLength(d)))
+                    .map(d -> {
+                        FileStamp s = stamps.getOrDefault(d.path(), FileStamp.MISSING);
+                        return new DocumentRow(d, s.size(), s.lastModified(), index.docLength(d));
+                    })
                     .toList());
             Map<String, Integer> ids = terms.insertAll(index.terms());
             postings.insertAll(index.terms().stream()
@@ -45,6 +54,14 @@ public class SqliteIndexRepository implements IndexRepository {
                             ids.get(t), p.getDocument().id(), p.getPositions())))
                     .toList());
         });
+    }
+
+    public Map<Path, FileStamp> stamps() {
+        Map<Path, FileStamp> stamps = new HashMap<>();
+        for (DocumentRow row : documents.findAll()) {
+            stamps.put(row.document().path(), new FileStamp(row.size(), row.lastModified()));
+        }
+        return stamps;
     }
 
     // rebuilds the in-memory index from the three tables
@@ -65,19 +82,5 @@ public class SqliteIndexRepository implements IndexRepository {
 
     public IndexStats stats() {
         return new IndexStats(documents.count(), terms.count(), documents.averageLength());
-    }
-
-    // size and date let re-indexing detect changes; 0 if the file is gone
-    private DocumentRow toRow(Document d, int length) {
-        Path file = d.path();
-        try {
-            if (Files.exists(file)) {
-                return new DocumentRow(d, Files.size(file),
-                        Files.getLastModifiedTime(file).toMillis(), length);
-            }
-        } catch (IOException e) {
-            System.err.println("Cannot read details of " + file + ": " + e);
-        }
-        return new DocumentRow(d, 0, 0, length);
     }
 }
