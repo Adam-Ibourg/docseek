@@ -14,22 +14,22 @@ import java.util.List;
 import java.util.Map;
 
 // In-memory stand-in for the real IndexManager: "files on disk" are a map of documents.
-class FakeIndexManager implements IndexManager {
+public class FakeIndexManager implements IndexManager {
 
     private final Map<Path, Document> disk = new LinkedHashMap<>();
     private final InvertedIndex index = new InvertedIndex();
     private final Indexer indexer;
 
-    FakeIndexManager(Analyzer analyzer) {
+    public FakeIndexManager(Analyzer analyzer) {
         this.indexer = new Indexer(analyzer, index);
     }
 
     // a new or changed file
-    void putFile(Document document) {
+    public void putFile(Document document) {
         disk.put(document.path(), document);
     }
 
-    void deleteFile(String path) {
+    public void deleteFile(String path) {
         disk.remove(Path.of(path).toAbsolutePath().normalize());
     }
 

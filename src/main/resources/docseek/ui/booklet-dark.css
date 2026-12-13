@@ -1,0 +1,32 @@
+/* Dark theme: the same colour names as booklet.css with night values. Loaded after booklet.css. */
+.root {
+    -ink: #E4ECF5;
+    /* text, lines, primary button */
+    -paper: #0F1A2B;
+    /* work area */
+    -booklet: #1A2B44;
+    /* side rail, chips, highlights */
+    -booklet-line: #26395A;
+    /* border of the rail */
+    -hairline: #2B4060;
+    /* border of every panel */
+    -red-pen: #FF7A8A;
+    /* scores and totals */
+    -amber: #F2A65A;
+    /* warnings */
+    -row-line: #1E2F48;
+    /* lines between rows */
+    -margin-line: #6B3442;
+    /* left edge of the red margin column */
+    -head: #15243A;
+    /* table headers, selected row */
+    -note: #2B2214;
+    /* amber note background */
+    -note-line: #6E5326;
+    /* amber note border */
+    -bar-past: #3D587C;
+    /* earlier indexing runs */
+    -bar-now: #8DB4E2;
+    /* the latest run, softer than white */
+    -shadow: rgba(0, 0, 0, 0.45);
+}

@@ -337,6 +337,21 @@ class SearchEngineTest {
         }
 
         @Test
+        void countsTheDocumentsWithATerm() {
+            indexNotes();
+            assertEquals(3, engine.documentsWith("java"));   // a.txt, b.txt and sub/d.txt
+        }
+
+        @Test
+        void givesBackTheWordsAsTyped() {
+            String inverted = TestAnalyzers.standard().analyze("inverted").get(0).term();
+            Map<String, String> words = engine.typedWords("java AND \"inverted index\" NOT the");
+            assertEquals("inverted", words.get(inverted));
+            assertEquals("java", words.get("java"));
+            assertEquals(3, words.size());                    // AND, NOT and the stop word "the" are left out
+        }
+
+        @Test
         void blankQueryExplainsAZeroScore() {
             indexNotes();
             ScoreBreakdown explanation = engine.explain(file("notes/a.txt"), "");

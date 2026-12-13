@@ -11,10 +11,12 @@ public class DocSeekApp extends Application {
     public void start(Stage stage) {
         loadFonts();
 
-        Scene scene = new Scene(new MainView().getRoot(), 1280, 800);
+        Scene scene = new Scene(new MainView().getRoot(), 1440, 900);
         scene.getStylesheets().add(getClass().getResource("booklet.css").toExternalForm());
 
         stage.setTitle("DocSeek");
+        stage.setMinWidth(1024);
+        stage.setMinHeight(680);
         stage.setMaximized(true);
         stage.setScene(scene);
         stage.show();
