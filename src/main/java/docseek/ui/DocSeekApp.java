@@ -39,6 +39,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.text.Font;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -138,6 +139,9 @@ public class DocSeekApp extends Application {
         scene.getStylesheets().add(getClass().getResource("booklet.css").toExternalForm());
 
         stage.setTitle("DocSeek");
+        for (int size : new int[] {16, 24, 32, 48, 64, 128, 256}) {   // Windows picks the best size for the taskbar and title bar
+            stage.getIcons().add(new Image(DocSeekApp.class.getResourceAsStream("icons/docseek-" + size + ".png")));
+        }
         stage.setMinWidth(1024);
         stage.setMinHeight(680);
         stage.setMaximized(true);
