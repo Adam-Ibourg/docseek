@@ -281,6 +281,14 @@ public class SearchView implements SearchScreen {
     }
 
     @Override
+    public void showNote(String text) {
+        status.setText(text);
+        status.pseudoClassStateChanged(ERROR, false);
+        status.setVisible(true);
+        found.setVisible(false);
+    }
+
+    @Override
     public void showResults(List<Result> found, Function<Document, Snippet> snippetOf,
                             Function<Document, Explanation> explainOf) {
         this.snippetOf = snippetOf;

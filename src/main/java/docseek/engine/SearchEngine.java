@@ -10,6 +10,7 @@ import docseek.analysis.Analyzer;
 import docseek.autocomplete.Autocomplete;
 import docseek.index.IndexManager;
 import docseek.index.IndexStats;
+import docseek.index.InvertedIndex;
 import docseek.index.ProgressListener;
 import docseek.model.Document;
 import docseek.model.Result;
@@ -24,10 +25,10 @@ public class SearchEngine {
 
     private final Analyzer analyzer;
     private final IndexManager manager;
-    private final Searcher searcher;
-    private volatile Autocomplete autocomplete = new Autocomplete();
+    private volatile Searcher searcher;
+    private volatile Autocomplete autocomplete;
     private final SnippetMaker snippets;
-    private final Ranker ranker;
+    private volatile Ranker ranker;
 
     public SearchEngine(Analyzer analyzer, IndexManager manager, Ranker ranker, SnippetMaker snippets) {
 
@@ -36,15 +37,41 @@ public class SearchEngine {
         this.searcher = new Searcher(analyzer, manager.index(), ranker);
         this.snippets = snippets;
         this.ranker = ranker;
+        this.autocomplete = suggestionsFrom(manager.index());   // an index loaded from the database
     }
 
+    // TF-IDF or BM25 from the Settings page, used from the next search
+    public void useRanker(Ranker ranker) {
+        this.searcher = new Searcher(analyzer, manager.index(), ranker);
+        this.ranker = ranker;
+    }
+
+    // folders = every folder the user keeps, files outside them leave the index
     public void indexFolders(List<Path> folders, ProgressListener listener) {
+        forgetOutside(folders);
         manager.indexFolders(folders, listener);
+        autocomplete = suggestionsFrom(manager.index());
+    }
+
+    private void forgetOutside(List<Path> folders) {
+        List<Path> roots = folders.stream().map(f -> f.toAbsolutePath().normalize()).toList();
+        for (Document doc : List.copyOf(manager.index().allDocuments())) {
+            if (roots.stream().noneMatch(doc.path()::startsWith)) {
+                manager.index().remove(doc);
+            }
+        }
+    }
+
+    private static Autocomplete suggestionsFrom(InvertedIndex index) {
         Autocomplete fresh = new Autocomplete();
-        for (Document doc : manager.index().allDocuments()) {
+        for (Document doc : index.allDocuments()) {
             fresh.add(doc);
         }
-        autocomplete = fresh;
+        return fresh;
+    }
+
+    public int changedFiles(List<Path> folders) {
+        return manager.changedFiles(folders);
     }
 
     public List<Result> search(String query) {

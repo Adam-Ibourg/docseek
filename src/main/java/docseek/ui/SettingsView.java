@@ -162,12 +162,18 @@ public class SettingsView {
         (name.equals("Dark") ? dark : light).setSelected(true);
     }
 
-    public void onTheme(Consumer<String> action) {          // "Light" or "Dark", for R8
+    public void onTheme(Consumer<String> action) {          // "Light" or "Dark"
         theme.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now != null) {
                 action.accept(((ToggleButton) now).getText());
             }
         });
+    }
+
+    public void showFileTypes(Set<String> on) {
+        for (CheckBox type : types) {
+            type.setSelected(on.contains(type.getText()));
+        }
     }
 
     public void onFileTypes(Consumer<Set<String>> action) {

@@ -219,6 +219,7 @@ public class StatsView implements StatsScreen {
     }
 
     // one bar per indexing run, the last one dark; a dashed line marks a run with a note
+    @Override
     public void showRuns(List<RunPoint> runs, String range) {
         runRange.setText(range);
         bars.getChildren().clear();
@@ -261,6 +262,7 @@ public class StatsView implements StatsScreen {
     }
 
     // "3 files changed since the last index"; 0 hides the note
+    @Override
     public void showChanged(int files) {
         changed.setText(files + (files == 1 ? " file" : " files") + " changed since the last index");
         note.setVisible(files > 0);

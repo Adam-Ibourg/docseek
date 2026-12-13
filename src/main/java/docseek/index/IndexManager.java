@@ -10,6 +10,11 @@ public interface IndexManager {
     InvertedIndex index();
     IndexStats stats();
 
+    // files that are new, edited or gone since the last run; a manager that can't tell says 0
+    default int changedFiles(List<Path> folders) {
+        return 0;
+    }
+
     // one entry per given folder, subfolders included
     default Map<Path, IndexStats> folderStats(List<Path> folders) {
         Map<Path, IndexStats> result = new LinkedHashMap<>();

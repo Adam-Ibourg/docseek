@@ -231,7 +231,7 @@ class SearchEngineTest {
             engine.indexFolders(List.of(NOTES, OTHER), recorder);
             assertEquals(List.of("jar", "java"), engine.suggest("ja"));
 
-            indexNotes();                                   // java would become 6 if counted twice
+            engine.indexFolders(List.of(NOTES, OTHER), recorder);   // java would become 6 if counted twice
             assertEquals(List.of("jar", "java"), engine.suggest("ja"));
         }
     }
@@ -394,5 +394,36 @@ class SearchEngineTest {
             indexNotes();
             assertEquals(Map.of("md", 1L, "txt", 4L), engine.extensionCounts());
         }
+    }
+
+    @Test
+    void suggestsFromAnIndexLoadedBefore() {
+        indexNotes();
+        SearchEngine reopened = new SearchEngine(TestAnalyzers.standard(), manager,
+                new TfIdfRanker(manager.index()), new WindowSnippetMaker(TestAnalyzers.standard()));
+        assertTrue(reopened.suggest("pyth").contains("python"));
+    }
+
+    @Test
+    void removedFolderLeavesTheIndex() {
+        engine.indexFolders(List.of(NOTES, OTHER), recorder);
+        engine.indexFolders(List.of(NOTES), recorder);
+        assertTrue(engine.search("cooking").isEmpty());
+        assertEquals(4, engine.stats().documents());
+    }
+
+    @Test
+    void rankerCanBeSwapped() {
+        indexNotes();
+        double tfidf = engine.search("python").get(0).getScore();
+        engine.useRanker(new docseek.rank.BM25Ranker(manager.index(), 1.2, 0.75));
+        assertTrue(tfidf != engine.search("python").get(0).getScore());
+    }
+
+    @Test
+    void countsChangedFiles() {
+        indexNotes();
+        manager.putFile(new Document(6, "notes/e.txt", "new file"));
+        assertEquals(1, engine.changedFiles(List.of(NOTES)));
     }
 }

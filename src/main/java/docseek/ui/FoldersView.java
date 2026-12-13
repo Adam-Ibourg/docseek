@@ -133,7 +133,7 @@ public class FoldersView implements FoldersScreen {
         redraw();
     }
 
-    // documents per folder, from the index; a folder without a count is "not indexed"
+    @Override
     public void showCounts(Map<Path, Long> documents) {
         counts = Map.copyOf(documents);
         redraw();

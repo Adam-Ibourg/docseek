@@ -12,7 +12,9 @@ import docseek.index.IndexStats;
 import docseek.model.Document;
 import docseek.rank.TfIdfRanker;
 import docseek.snippet.WindowSnippetMaker;
+import docseek.storage.RunRow;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +26,9 @@ class StatsControllerTest {
         List<FolderRow> folders;
         List<TypeRow> types;
         boolean empty;
+        List<RunPoint> runs;
+        String range;
+        Integer changed;
 
         @Override
         public void show(IndexStats totals) {
@@ -41,6 +46,17 @@ class StatsControllerTest {
         }
 
         @Override
+        public void showRuns(List<RunPoint> runs, String range) {
+            this.runs = runs;
+            this.range = range;
+        }
+
+        @Override
+        public void showChanged(int files) {
+            changed = files;
+        }
+
+        @Override
         public void showEmpty() {
             empty = true;
         }
@@ -51,7 +67,9 @@ class StatsControllerTest {
     private final FakeIndexManager manager = new FakeIndexManager(analyzer);
     private final SearchEngine engine = new SearchEngine(analyzer, manager,
             new TfIdfRanker(manager.index()), new WindowSnippetMaker(analyzer));
-    private final StatsController controller = new StatsController(screen, engine, Runnable::run, Runnable::run);
+    private final List<RunRow> history = new ArrayList<>();
+    private final StatsController controller =
+            new StatsController(screen, engine, () -> history, Runnable::run, Runnable::run);
     private final List<Path> folders = List.of(Path.of("notes"), Path.of("code"));
 
     private void indexThreeFiles() {
@@ -94,5 +112,42 @@ class StatsControllerTest {
     void driveRootKeepsItsFullName() {
         Path root = Path.of("notes").toAbsolutePath().getRoot();
         assertEquals(root.toString(), StatsController.name(root));
+    }
+
+    @Test
+    void oneBarPerSavedRun() {
+        indexThreeFiles();
+        history.add(new RunRow(0, 2, folders));
+        history.add(new RunRow(86_400_000, 3, folders));
+        controller.refresh(folders);
+        assertEquals(List.of(2L, 3L), screen.runs.stream().map(RunPoint::documents).toList());
+    }
+
+    @Test
+    void countsTheChangedFiles() {
+        indexThreeFiles();
+        manager.putFile(new Document(4, "notes/new.txt", "fresh notes"));
+        manager.deleteFile("code/C.java");
+        controller.refresh(folders);
+        assertEquals(2, screen.changed);
+    }
+
+    @Test
+    void footerSaysHowManyAndWhen() {
+        List<String> footer = new ArrayList<>();
+        controller.onFooter(footer::add);
+        controller.useClock(() -> 5 * 60_000);
+        indexThreeFiles();
+        history.add(new RunRow(0, 3, folders));
+        controller.refresh(folders);
+        assertEquals("3 documents ready\nUpdated 5 minutes ago", footer.get(footer.size() - 1));
+    }
+
+    @Test
+    void footerBeforeTheFirstRun() {
+        List<String> footer = new ArrayList<>();
+        controller.onFooter(footer::add);
+        controller.refresh(folders);
+        assertEquals("No documents yet\nAdd a folder to start", footer.get(0));
     }
 }

@@ -14,6 +14,7 @@ import docseek.snippet.WindowSnippetMaker;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +26,7 @@ class FoldersControllerTest {
         Consumer<Path> remove;
         Runnable index;
         List<Path> folders = List.of();
+        Map<Path, Long> counts;
         List<String> progress = new ArrayList<>();
         List<Boolean> busy = new ArrayList<>();
         String done;
@@ -48,6 +50,11 @@ class FoldersControllerTest {
         @Override
         public void showFolders(List<Path> folders) {
             this.folders = folders;
+        }
+
+        @Override
+        public void showCounts(Map<Path, Long> documents) {
+            counts = documents;
         }
 
         @Override
@@ -160,5 +167,58 @@ class FoldersControllerTest {
         screen.index.run();
         assertEquals("Indexing failed: disk unplugged", screen.error);
         assertEquals(List.of(true, false), screen.busy);
+    }
+
+    @Test
+    void loadShowsTheSavedFolders() {
+        start(twoFiles()).load(List.of(notes, other));
+        assertEquals(List.of(notes, other), screen.folders);
+    }
+
+    @Test
+    void loadLeavesFoldersWithoutDocumentsAsNotIndexed() {
+        start(twoFiles()).load(List.of(notes));
+        assertEquals(Map.of(), screen.counts);
+    }
+
+    @Test
+    void indexShowsTheCountOfEveryFolder() {
+        start(twoFiles());
+        screen.add.accept(Path.of("notes"));
+        screen.add.accept(Path.of("other"));
+        screen.index.run();
+        assertEquals(Map.of(notes, 2L, other, 0L), screen.counts);
+    }
+
+    @Test
+    void addAndRemoveTellTheListener() {
+        List<List<Path>> told = new ArrayList<>();
+        start(twoFiles()).onFoldersChanged(told::add);
+        screen.add.accept(Path.of("notes"));
+        screen.add.accept(Path.of("notes"));         // already there, nothing to save
+        screen.remove.accept(notes);
+        assertEquals(List.of(List.of(notes), List.of()), told);
+    }
+
+    @Test
+    void busyIsToldAtStartAndEnd() {
+        List<Boolean> told = new ArrayList<>();
+        start(twoFiles()).onBusy(told::add);
+        screen.add.accept(Path.of("notes"));
+        screen.index.run();
+        assertEquals(List.of(true, false), told);
+    }
+
+    @Test
+    void secondIndexWhileBusyIsIgnored() {
+        List<Runnable> waiting = new ArrayList<>();
+        FakeIndexManager manager = twoFiles();
+        SearchEngine engine = new SearchEngine(analyzer, manager,
+                new TfIdfRanker(manager.index()), new WindowSnippetMaker(analyzer));
+        FoldersController controller = new FoldersController(screen, engine, waiting::add, Runnable::run);
+        screen.add.accept(Path.of("notes"));
+        controller.index();
+        controller.index();                          // Re-index clicked during the run
+        assertEquals(1, waiting.size());
     }
 }

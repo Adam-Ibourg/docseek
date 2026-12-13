@@ -4,12 +4,14 @@ import docseek.engine.SearchEngine;
 import docseek.model.Document;
 import docseek.model.Result;
 import docseek.query.QuerySyntaxException;
+import docseek.rank.Ranker;
 import docseek.rank.ScoreBreakdown;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -18,18 +20,49 @@ public class SearchController {
     private final SearchScreen screen;
     private final SearchEngine engine;
     private final Consumer<Path> opener;      // opens a file in its default app
+    private boolean indexing;                 // the index can't be read while it changes
+
+    static final String INDEXING = "Indexing your folders. Search again when it's done.";
+    static final String NOTHING_YET = "Nothing indexed yet. Add a folder on the Folders page.";
 
     public SearchController(SearchScreen screen, SearchEngine engine, Consumer<Path> opener) {
         this.screen = screen;
         this.engine = engine;
         this.opener = opener;
         screen.onSearch(this::search);          // Enter in the box calls search(query)
-        screen.onType(text -> screen.showSuggestions(engine.suggest(text)));
+        screen.onType(text -> screen.showSuggestions(indexing ? List.of() : engine.suggest(text)));
         screen.onOpen(this::open);
         screen.onShowFolder(this::showFolder);
+        if (engine.stats().documents() == 0) {
+            screen.showNote(NOTHING_YET);
+        }
+    }
+
+    // told by the folders page when indexing starts and ends
+    public void setIndexing(boolean now) {
+        indexing = now;
+        if (now) {
+            screen.showResults(List.of(), doc -> null, doc -> null);   // old results point into the index
+            screen.showSuggestions(List.of());
+            screen.showNote(INDEXING);
+        } else {
+            long documents = engine.stats().documents();
+            screen.showNote(documents == 0 ? NOTHING_YET
+                    : String.format(Locale.US, "Index ready: %,d documents", documents));
+        }
+    }
+
+    // TF-IDF or BM25 from the Settings page
+    public void useRanking(String name, Ranker ranker) {
+        engine.useRanker(ranker);
+        screen.showRanking(name);
     }
 
     void search(String query) {
+        if (indexing) {
+            screen.showNote(INDEXING);
+            return;
+        }
         try {
             long start = System.nanoTime();
             List<Result> found = engine.search(query);

@@ -76,4 +76,12 @@ class CrawlerTest {
 
         assertEquals(List.of(note), crawler.crawl(List.of(root.resolve(".notes"))));
     }
+
+    @Test
+    void fileTypesCanBeTurnedOff() throws IOException {
+        Path notes = file("a.md");
+        file("b.txt");
+        crawler.setExtensions(Set.of(".md"));
+        assertEquals(List.of(notes), crawler.crawl(List.of(root)));
+    }
 }
