@@ -15,19 +15,20 @@ import docseek.model.Document;
 
 public class Autocomplete {
 
-    private final HashMap<Path, Map<String, Integer>> counts = new HashMap<>();
+    private static final int MAX_SUGGESTIONS = 5;
+    private final Map<Path, Map<String, Integer>> counts = new HashMap<>();
     private final TreeMap<String, Integer> totals = new TreeMap<>();
 
     private final Tokenizer tokenizer;
     private final StopwordFilter stopwords;
 
-    public Autocomplete(Tokenizer tokenizer, StopwordFilter stopwords) {
-        this.tokenizer = tokenizer;
+    public Autocomplete(StopwordFilter stopwords) {
+        tokenizer = new SimpleTokenizer();
         this.stopwords = stopwords;
     }
 
     public Autocomplete() {                       // default: same word rule as the index
-        this(new SimpleTokenizer(), new StopwordFilter());
+        this(new StopwordFilter());
     }
 
     public void add(Document document) {
@@ -75,7 +76,7 @@ public class Autocomplete {
         return words.entrySet().stream()
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed()
                         .thenComparing(Map.Entry.comparingByKey()))
-                .limit(5)
+                .limit(MAX_SUGGESTIONS)
                 .map(Map.Entry::getKey)
                 .toList();
 
