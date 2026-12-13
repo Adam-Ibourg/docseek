@@ -1,6 +1,5 @@
 package docseek.searcher;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -34,11 +33,20 @@ public class Searcher {
         }
 
         Set<Document> candidates = queryNode.interpret(index);
-        List<String> terms = new ArrayList<>(queryNode.positiveTerms());
+        List<String> terms = List.copyOf(queryNode.positiveTerms());
         return candidates.stream()
                 .map(doc -> new Result(doc, ranker.score(terms, doc)))
                 .sorted(Comparator.comparingDouble(Result::getScore).reversed()
                         .thenComparing(r -> r.getDocument().path()))
                 .toList();
+    }
+
+    // the analyzed words a document is scored on, words after NOT are left out
+    public List<String> queryTerms(String query) {
+        QueryNode queryNode = parser.parse(query);   // throws QuerySyntaxException on bad syntax
+        if (queryNode == null) {                     // blank query or only stopwords
+            return List.of();
+        }
+        return List.copyOf(queryNode.positiveTerms());
     }
 }

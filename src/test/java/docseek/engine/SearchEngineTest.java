@@ -11,10 +11,15 @@ import docseek.index.ProgressListener;
 import docseek.model.Document;
 import docseek.model.Result;
 import docseek.query.QuerySyntaxException;
+import docseek.rank.ScoreBreakdown;
 import docseek.rank.TfIdfRanker;
+import docseek.snippet.Snippet;
+import docseek.snippet.Span;
+import docseek.snippet.WindowSnippetMaker;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +46,8 @@ class SearchEngineTest {
         manager.putFile(new Document(3, "notes/c.txt", "python search tips"));
         manager.putFile(new Document(4, "notes/sub/d.txt", "inverted index in java"));
         manager.putFile(new Document(5, "other/e.txt", "cooking recipes"));
-        engine = new SearchEngine(analyzer, manager, new TfIdfRanker(manager.index()));
+        engine = new SearchEngine(analyzer, manager, new TfIdfRanker(manager.index()),
+                new WindowSnippetMaker(analyzer));
     }
 
     private void indexNotes() {
@@ -247,6 +253,131 @@ class SearchEngineTest {
             assertEquals(4, stats.documents());
             assertTrue(stats.terms() > 0);
             assertTrue(stats.averageLength() > 0);
+        }
+    }
+
+    private Document file(String path) {
+        return manager.index().allDocuments().stream()
+                .filter(d -> d.path().equals(Path.of(path).toAbsolutePath().normalize()))
+                .findFirst().orElseThrow();
+    }
+
+    private static Set<String> words(ScoreBreakdown explanation) {
+        return explanation.children().stream()
+                .map(part -> part.label().split(" = ")[0])          // "java = 0.12" -> "java"
+                .collect(Collectors.toSet());
+    }
+
+    @Nested
+    class Snippets {
+
+        @Test
+        void highlightsTheQueryWords() {
+            indexNotes();
+            Snippet snippet = engine.snippet(file("notes/a.txt"), "java search");
+            assertEquals("java search engine", snippet.text());
+            assertEquals(List.of(new Span(0, 4), new Span(5, 11)), snippet.highlights());
+        }
+
+        @Test
+        void highlightsOtherFormsOfTheWord() {
+            indexNotes();
+            Snippet snippet = engine.snippet(file("notes/b.txt"), "script");
+            assertEquals(List.of(new Span(12, 19)), snippet.highlights());     // "scripts"
+        }
+
+        @Test
+        void highlightsEveryWordOfAPhrase() {
+            indexNotes();
+            Snippet snippet = engine.snippet(file("notes/a.txt"), "\"search engine\"");
+            assertEquals(List.of(new Span(5, 11), new Span(12, 18)), snippet.highlights());
+        }
+
+        @Test
+        void wordsAfterNotAreNotHighlighted() {
+            indexNotes();
+            Snippet snippet = engine.snippet(file("notes/b.txt"), "java NOT python");
+            assertEquals(List.of(new Span(0, 4)), snippet.highlights());
+        }
+
+        @Test
+        void blankQueryShowsTheStartWithoutHighlights() {
+            indexNotes();
+            assertEquals(new Snippet("java search engine", List.of()), engine.snippet(file("notes/a.txt"), "  "));
+        }
+
+        @Test
+        void syntaxErrorReachesTheCaller() {
+            indexNotes();
+            assertThrows(QuerySyntaxException.class, () -> engine.snippet(file("notes/a.txt"), "(java"));
+        }
+    }
+
+    @Nested
+    class Explain {
+
+        @Test
+        void sameScoreAsTheSearch() {
+            indexNotes();
+            for (Result r : engine.search("java search")) {
+                assertEquals(r.getScore(), engine.explain(r.getDocument(), "java search").value(), 1e-9);
+            }
+        }
+
+        @Test
+        void onePartPerQueryWord() {
+            indexNotes();
+            assertEquals(Set.of("java", "search"), words(engine.explain(file("notes/a.txt"), "java search")));
+        }
+
+        @Test
+        void wordsAfterNotAreLeftOut() {
+            indexNotes();
+            assertEquals(Set.of("java"), words(engine.explain(file("notes/b.txt"), "java NOT python")));
+        }
+
+        @Test
+        void blankQueryExplainsAZeroScore() {
+            indexNotes();
+            ScoreBreakdown explanation = engine.explain(file("notes/a.txt"), "");
+            assertEquals(0, explanation.value());
+            assertTrue(explanation.children().isEmpty());
+        }
+    }
+
+    @Nested
+    class FolderStats {
+
+        @Test
+        void oneEntryPerFolderInTheGivenOrder() {
+            indexNotes();
+            Path sub = Path.of("notes/sub");
+            Map<Path, IndexStats> stats = engine.folderStats(List.of(sub, NOTES));
+            assertEquals(List.of(sub, NOTES), List.copyOf(stats.keySet()));
+            assertEquals(1, stats.get(sub).documents());
+            assertEquals(4, stats.get(NOTES).documents());              // subfolders included
+        }
+
+        @Test
+        void folderNotIndexedCountsNothing() {
+            indexNotes();
+            assertEquals(0, engine.folderStats(List.of(OTHER)).get(OTHER).documents());
+        }
+    }
+
+    @Nested
+    class FileTypes {
+
+        @Test
+        void emptyBeforeIndexing() {
+            assertTrue(engine.extensionCounts().isEmpty());
+        }
+
+        @Test
+        void countsDocumentsPerExtension() {
+            manager.putFile(new Document(6, "notes/f.md", "markdown notes"));
+            indexNotes();
+            assertEquals(Map.of("md", 1L, "txt", 4L), engine.extensionCounts());
         }
     }
 }

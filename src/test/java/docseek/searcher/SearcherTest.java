@@ -6,6 +6,7 @@ import docseek.index.Indexer;
 import docseek.index.InvertedIndex;
 import docseek.model.Document;
 import docseek.model.Result;
+import docseek.query.QuerySyntaxException;
 import docseek.rank.Ranker;
 import docseek.rank.TfIdfRanker;
 import java.util.List;
@@ -130,5 +131,31 @@ class SearcherTest {
     void stopwordOnlyQueryReturnsEmptyList() {
         assertTrue(searcher.search("the").isEmpty());
         assertTrue(searcher.search("and").isEmpty());
+    }
+
+    @Test
+    void queryTermsAreAnalyzed() {
+        assertEquals(Set.of("java", "search"), Set.copyOf(searcher.queryTerms("Java Searching")));
+    }
+
+    @Test
+    void queryTermsLeaveOutWordsAfterNot() {
+        assertEquals(List.of("java"), searcher.queryTerms("java NOT ranking"));
+    }
+
+    @Test
+    void queryTermsIncludeEveryWordOfAPhrase() {
+        assertEquals(Set.of("invert", "index"), Set.copyOf(searcher.queryTerms("\"inverted index\"")));
+    }
+
+    @Test
+    void blankOrStopwordQueryHasNoTerms() {
+        assertTrue(searcher.queryTerms("   ").isEmpty());
+        assertTrue(searcher.queryTerms("the").isEmpty());
+    }
+
+    @Test
+    void queryTermsRejectBadSyntax() {
+        assertThrows(QuerySyntaxException.class, () -> searcher.queryTerms("(java"));
     }
 }
