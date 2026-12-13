@@ -1,0 +1,49 @@
+/* Marked booklet theme. Colors are named once here and reused everywhere. */
+.root {
+    -ink: #13294B;           /* navy, all text */
+    -paper: #FFFFFF;         /* work area */
+    -booklet: #DCE8F3;       /* booklet cover blue, side rail */
+    -booklet-line: #C3D5E8;  /* border of the rail */
+    -hairline: #C9D6E4;      /* border of every panel */
+    -red-pen: #C8102E;       /* only on scores and totals */
+    -amber: #B45309;         /* warnings */
+
+    -fx-font-family: "Atkinson Hyperlegible";
+    -fx-font-size: 15px;
+    -fx-background-color: -paper;
+
+    -fx-text-background-color: -ink;   /* text on backgrounds (labels) */
+    -fx-text-base-color: -ink;         /* text inside controls (buttons, fields) */
+    -fx-accent: -ink;                  /* selected items */
+    -fx-focus-color: -ink;             /* replaces the default blue focus glow */
+    -fx-faint-focus-color: transparent;
+}
+
+.title {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+}
+
+.rail {
+    -fx-background-color: -booklet;
+    -fx-border-color: transparent -booklet-line transparent transparent;  /* right edge only */
+    -fx-padding: 24 16;
+    -fx-spacing: 6;
+    -fx-pref-width: 220;
+}
+
+.logo {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 20 8;
+}
+
+.nav {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+}
+.nav:hover    { -fx-background-color: derive(-booklet, -6%); }
+.nav:selected { -fx-background-color: -paper; -fx-font-weight: bold; }

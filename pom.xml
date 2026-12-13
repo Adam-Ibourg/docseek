@@ -20,6 +20,11 @@
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-base</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
         <!-- RichTextFX: a text area where each word can have its own style (colored AND / OR / NOT) -->
         <dependency>
             <groupId>org.fxmisc.richtext</groupId>
