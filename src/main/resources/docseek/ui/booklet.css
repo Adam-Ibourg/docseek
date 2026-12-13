@@ -1,0 +1,1000 @@
+/* Marked booklet theme. Colors are named once here and reused everywhere. */
+.root {
+    -ink: #13294B;
+    /* navy, all text */
+    -paper: #FFFFFF;
+    /* work area */
+    -booklet: #DCE8F3;
+    /* booklet cover blue, side rail */
+    -booklet-line: #C3D5E8;
+    /* border of the rail */
+    -hairline: #C9D6E4;
+    /* border of every panel */
+    -red-pen: #C8102E;
+    /* only on scores and totals */
+    -amber: #B45309;
+    /* warnings */
+    -row-line: #E1E9F2;
+    /* lines between rows */
+    -margin-line: #F0C5CC;
+    /* left edge of the red margin column */
+    -head: #F5F8FB;
+    /* table headers, selected row */
+    -note: #FDF5E6;
+    /* amber note background */
+    -note-line: #E9C88F;
+    /* amber note border */
+    -bar-past: #9DB8D6;
+    /* earlier indexing runs in the chart */
+    -bar-now: -ink;
+    /* the latest run */
+    -shadow: rgba(19, 41, 75, 0.22);
+    /* under the suggestions and the picked rail item */
+
+    -fx-font-family: "Atkinson Hyperlegible";
+    -fx-font-size: 15px;
+    -fx-background-color: -paper;
+
+    -fx-text-background-color: -ink;
+    /* text on backgrounds (labels) */
+    -fx-text-base-color: -ink;
+    /* text inside controls (buttons, fields) */
+    -fx-accent: -ink;
+    /* selected items */
+    -fx-focus-color: -ink;
+    /* replaces the default blue focus glow */
+    -fx-faint-focus-color: transparent;
+}
+
+.title {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+}
+
+.rail {
+    -fx-background-color: -booklet;
+    -fx-pref-width: 236;
+    -fx-min-width: 236;
+    -fx-padding: 28 18;
+    -fx-spacing: 2;
+    -fx-border-color: transparent -booklet-line transparent transparent;
+}
+
+/* right edge only */
+.logo {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 10 24 10;
+}
+
+.nav {
+    -fx-background-color: transparent;
+    -fx-font-size: 16px;
+    -fx-padding: 10 12;
+    -fx-background-radius: 8;
+    -fx-graphic-text-gap: 12;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+}
+
+.nav:hover {
+    -fx-background-color: derive(-booklet, -6%);
+}
+
+.nav:selected {
+    -fx-background-color: -paper;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, -shadow, 3, 0, 0, 1);
+}
+
+.icon {
+    -fx-fill: transparent;
+    -fx-stroke: -ink;
+    -fx-stroke-width: 1.8;
+}
+
+.rail-folders {
+    -fx-padding: 28 12 0 12;
+    -fx-spacing: 9;
+}
+
+.rail-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 2 0;
+}
+
+.rail-folder {
+    -fx-font-size: 14px;
+}
+
+.rail-foot {
+    -fx-font-size: 13.5px;
+    -fx-padding: 14 12 0 12;
+    -fx-line-spacing: 3;
+    -fx-border-color: -booklet-line transparent transparent transparent;
+}
+
+.page {
+    -fx-padding: 40 48;
+    -fx-spacing: 8;
+}
+
+.subtitle {
+    -fx-font-size: 16px;
+}
+
+.bar {
+    -fx-background-color: -ink;
+    -fx-pref-height: 10;
+    -fx-max-height: 10;
+    -fx-background-radius: 2;
+}
+
+.query-box .text {
+    -fx-fill: -ink;
+    -fx-font-family: "Atkinson Hyperlegible";
+    -fx-font-size: 19px;
+}
+
+.query-box .main-selection {
+    -fx-fill: -booklet-line;
+}
+
+.query-box .caret {
+    -fx-stroke: -ink;   /* RichTextFX draws a black caret by default */
+}
+
+/* RichTextFX's selection, bright blue by default */
+
+/* results list, from the mock: text column, then the red margin column with the score */
+.results,
+.results:focused {
+    -fx-background-color: -paper;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-color: transparent -hairline transparent transparent;   /* divider to the explain panel */
+}
+
+/* two background layers draw the row line and the outline, so nothing moves when a row is picked */
+.results .list-cell {
+    -fx-padding: 0;
+    -fx-background-color: -row-line, -paper;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.results .list-cell:selected {
+    -fx-background-color: -ink, -head;
+    -fx-background-insets: 0, 2;
+    -fx-text-background-color: -ink;   /* Modena would turn the text white here */
+}
+
+.results .list-cell:empty {
+    -fx-background-color: transparent;
+}
+
+.result-text {
+    -fx-padding: 18 24 18 36;
+}
+
+.result-name {
+    -fx-font-size: 19px;   /* a step above the mock's 17.5px */
+    -fx-font-weight: bold;
+}
+
+.result-place {
+    -fx-font-size: 14px;
+    -fx-padding: 2 0 0 0;
+}
+
+.result-margin {
+    -fx-pref-width: 92;
+    -fx-min-width: 92;
+    -fx-alignment: top-right;
+    -fx-padding: 18 22 0 0;
+    -fx-border-color: transparent transparent transparent -margin-line;
+}
+
+.result-margin .label {
+    -fx-text-fill: -red-pen;
+    -fx-font-weight: bold;
+    -fx-font-size: 20px;
+}
+
+.snippet {
+    -fx-line-spacing: 4;
+}
+
+.snippet Text {
+    -fx-fill: -ink;
+    -fx-font-family: "Atkinson Hyperlegible";
+    -fx-font-size: 15.5px;
+}
+
+.snippet .hit {
+    -fx-font-size: 15.5px;
+    -fx-font-weight: bold;
+    -fx-background-color: -booklet;
+    -fx-background-radius: 3;
+    -fx-padding: 0 3;
+}
+
+/* explain panel, from the mock: a column with a bordered table and a red margin column */
+.explain {
+    -fx-min-width: 470;   /* the mock's panel width */
+    -fx-pref-width: 470;
+    -fx-max-width: 470;
+    -fx-padding: 26 30;
+    -fx-spacing: 18;
+}
+
+.explain-title {
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+}
+
+.explain-meta {
+    -fx-font-size: 14px;
+}
+
+.explain-top {
+    -fx-spacing: -4;   /* JavaFX gives the 21px title more line height than the mock's 1.25 */
+}
+
+.explain-help {
+    -fx-font-size: 15px;
+    -fx-line-spacing: 4;
+}
+
+.explain-table {
+    -fx-border-color: -hairline;
+    -fx-border-radius: 12;
+    -fx-background-color: -paper;
+    -fx-background-radius: 12;
+}
+
+.explain-head,
+.explain-head-points {
+    -fx-background-color: -head;
+    -fx-padding: 9 18;
+    -fx-border-color: transparent transparent -hairline transparent;
+}
+
+.explain-head {
+    -fx-background-radius: 11 0 0 0;   /* follows the table's round corner */
+}
+
+.explain-head-points {
+    -fx-background-radius: 0 11 0 0;
+    -fx-alignment: top-right;
+    -fx-border-color: transparent transparent -hairline -margin-line;
+}
+
+.explain-head .label,
+.explain-head-points .label {
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+}
+
+.explain-head-points .label {
+    -fx-text-fill: -red-pen;
+}
+
+.explain-cell {
+    -fx-padding: 12 18 14 18;
+    -fx-border-color: transparent transparent -row-line transparent;
+}
+
+.explain-word {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.explain-counts {
+    -fx-font-size: 13.5px;
+    -fx-padding: 2 0 8 0;   /* the mock's 3 and 9, less what JavaFX adds to the line height */
+}
+
+.explain-points {
+    -fx-alignment: top-right;
+    -fx-padding: 14 18 0 0;
+    -fx-border-color: transparent transparent -row-line -margin-line;
+}
+
+.explain-points .label,
+.explain-total .label {
+    -fx-text-fill: -red-pen;
+    -fx-font-weight: bold;
+    -fx-font-size: 18px;
+}
+
+.explain-total-word {
+    -fx-padding: 13 18;
+}
+
+.explain-total-word .label {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.explain-total {
+    -fx-alignment: top-right;
+    -fx-padding: 10 18 0 0;
+    -fx-border-color: -red-pen transparent transparent -margin-line;
+    -fx-border-width: 2 0 0 1;
+}
+
+.explain-total .label {
+    -fx-font-size: 26px;
+}
+
+.status {
+    -fx-font-size: 14px;
+    -fx-padding: 4 2 0 2;
+}
+
+.status:error {
+    -fx-text-fill: -amber;
+    -fx-font-weight: bold;
+}
+
+/* suggestions under the search box, from the R6 mock */
+.suggest-menu {
+    -fx-background-color: -paper;
+    -fx-background-radius: 12;
+    -fx-border-color: -hairline;
+    -fx-border-radius: 12;
+    -fx-padding: 8;
+    -fx-effect: dropshadow(gaussian, -shadow, 28, 0, 0, 10);
+}
+
+.suggest-list,
+.suggest-list:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.suggest-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 0 14;
+}
+
+.suggest-list .list-cell:filled:hover {
+    -fx-background-color: -head;
+}
+
+.suggest-list .list-cell:selected,
+.suggest-list .list-cell:selected:hover {
+    -fx-background-color: -booklet;
+}
+
+.suggest-list .label {
+    -fx-text-fill: -ink;
+    -fx-font-size: 17px;
+}
+
+.suggest-list .operator-chip {
+    -fx-font-size: 15px;
+    -fx-background-insets: 0 4;   /* 4px gap each side, then the mock's 8px inside */
+    -fx-padding: 1 12;
+}
+
+.suggest-list .list-cell:selected .operator-chip {
+    -fx-background-color: -paper;   /* stays visible on the blue row */
+}
+
+.suggest-list .suggest-rest {
+    -fx-font-weight: bold;
+}
+
+.suggest-list .icon {
+    -fx-opacity: 0.55;
+}
+
+.suggest-list .scroll-bar {
+    -fx-opacity: 0;   /* never more rows than fit */
+}
+
+.suggest-keys {
+    -fx-padding: 10 14 4 14;
+    -fx-border-color: -row-line transparent transparent transparent;
+}
+
+.suggest-keys .label {
+    -fx-font-size: 13px;
+}
+
+.suggest-keys .key-cap {
+    -fx-font-weight: bold;
+    -fx-padding: 0 6;
+    -fx-background-color: -head;
+    -fx-background-radius: 5;
+    -fx-border-color: -booklet-line;
+    -fx-border-radius: 5;
+}
+
+.button {
+    -fx-background-color: -paper;
+    -fx-border-color: -hairline;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: derive(-booklet, 40%);
+}
+
+.button.primary {
+    -fx-background-color: -ink;
+    -fx-border-color: -ink;
+    -fx-text-fill: -paper;
+    -fx-font-weight: bold;
+}
+
+.explain .button,
+.stats-header .button {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16.5;              /* with the border and JavaFX's line height: the mock's 39px button */
+    -fx-background-radius: 9;
+    -fx-border-radius: 9;
+    -fx-border-width: 1.5;
+}
+
+.button.outline {
+    -fx-border-color: -ink;
+    -fx-text-fill: -ink;
+}
+
+.button.primary:hover {
+    -fx-background-color: derive(-ink, 20%);
+}
+
+.progress-bar .track {
+    -fx-background-color: -booklet;
+    -fx-background-radius: 4;
+}
+
+.progress-bar .bar {
+    -fx-background-color: -ink;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
+}
+
+.scroll-pane,
+.scroll-pane>.viewport {
+    -fx-background-color: transparent;
+}
+
+.empty {
+    -fx-font-size: 16px;
+    -fx-padding: 24 0 0 0;
+}
+
+.placeholder {
+    -fx-font-size: 16px;
+    -fx-text-alignment: center;
+    -fx-padding: 48 24;
+}
+
+/* search top bar, from the mock */
+.search-bar {
+    -fx-padding: 26 36 18 36;
+    -fx-border-color: transparent transparent -hairline transparent;
+}
+
+.search-box {
+    -fx-min-height: 56;
+    -fx-pref-height: 56;
+    -fx-alignment: center-left;
+    -fx-fill-height: false;
+    -fx-padding: 0 18;
+    -fx-border-color: -ink;
+    -fx-border-width: 2;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-background-color: -paper;
+}
+
+.search-box .icon {
+    -fx-stroke-width: 2;
+}
+
+.search-box .query-box,
+.search-box .query-box:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+/* an operator still being typed, before the space turns it into a chip */
+.query-box .operator {
+    -fx-font-weight: bold;
+}
+
+/* AND / OR / NOT once typed: a real rounded label, values from the mock */
+.operator-chip {
+    -fx-background-color: -booklet;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0 3;    /* the blue starts 3px in: with the typed spaces, the 8px gap of the mock */
+    -fx-padding: 1 11;             /* 3px gap + the mock's 8px inside */
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -ink;
+}
+
+/* the label's own text node is also a ".text", so the box's 19px rule must not reach it */
+.query-box .operator-chip .text {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-fill: -ink;
+}
+
+/* one line tall, so the box can center it */
+.search-box .query-box {
+    -fx-pref-height: 30;
+    -fx-max-height: 30;
+}
+
+.query-box .phrase {
+    -rtfx-underline-color: -ink;
+    -rtfx-underline-width: 2;
+    -rtfx-underline-offset: 2;     /* under the letters' tails, like the mock's border line */
+}
+
+.meta {
+    -fx-font-size: 14.5px;
+    -fx-alignment: center-left;
+}
+
+.meta .label {
+    -fx-font-size: 14.5px;
+}
+
+.meta-strong {
+    -fx-font-weight: bold;
+}
+
+.meta .status {
+    -fx-padding: 0;
+}
+/* stats page, from the mock: header, bordered panels on the left, number cards on the right */
+.stats-page {
+    -fx-padding: 29 44 34 44;   /* the mock's 34, less the extra line height JavaFX gives the 34px title */
+    -fx-hgap: 36;
+    -fx-vgap: 26;
+}
+
+.stats-header {
+    -fx-alignment: bottom-left;
+    -fx-fill-height: false;   /* the note and button keep their own height */
+    -fx-spacing: 20;
+}
+
+.stats-title {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+}
+
+.stats-subtitle {
+    -fx-font-size: 15.5px;
+    -fx-padding: 2 0 0 0;
+}
+
+.note {
+    -fx-alignment: center-left;
+    -fx-spacing: 10;
+    -fx-padding: 9 14;
+    -fx-background-color: -note;
+    -fx-background-radius: 9;
+    -fx-border-color: -note-line;
+    -fx-border-radius: 9;
+}
+
+.note .label {
+    -fx-font-size: 14.5px;
+}
+
+.note-dot {
+    -fx-min-width: 8;
+    -fx-min-height: 8;
+    -fx-max-width: 8;
+    -fx-max-height: 8;
+    -fx-background-color: -amber;
+    -fx-background-radius: 4;
+}
+
+.stats-panel {
+    -fx-border-color: -hairline;
+    -fx-border-radius: 12;
+    -fx-background-color: -paper;
+    -fx-background-radius: 12;
+}
+
+.panel-head {
+    -fx-alignment: baseline-left;
+    -fx-padding: 15 20;
+    -fx-border-color: transparent transparent -hairline transparent;
+}
+
+.panel-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+
+.panel-aside {
+    -fx-font-size: 14px;
+}
+
+.stats-table .label {
+    -fx-font-size: 16px;
+    -fx-padding: 12 20;
+    -fx-border-color: transparent transparent -row-line transparent;
+}
+
+.stats-table .table-head {
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-background-color: -head;
+    -fx-padding: 11 20;
+}
+
+.stats-table .margin-cell {
+    -fx-text-fill: -red-pen;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent transparent -row-line -margin-line;
+}
+
+.stats-table .table-sum {
+    -fx-font-weight: bold;
+    -fx-border-color: transparent;
+}
+
+.stats-table .table-sum.margin-cell {
+    -fx-font-size: 22px;
+    -fx-padding: 10 20;
+    -fx-border-color: -red-pen transparent transparent -margin-line;
+    -fx-border-width: 2 0 0 1;
+}
+
+.run-chart {
+    -fx-padding: 18 20 14 20;
+}
+
+.run-bars {
+    -fx-spacing: 14;
+    -fx-pref-height: 262;
+    -fx-min-height: 262;
+    -fx-border-color: transparent transparent -hairline transparent;
+}
+
+.run-bar,
+.run-bar-now {
+    -fx-background-color: -bar-past;
+    -fx-background-radius: 4 4 0 0;
+}
+
+.run-bar-now {
+    -fx-background-color: -bar-now;
+}
+
+.run-flag {
+    -fx-border-color: transparent transparent transparent -ink;
+    -fx-border-width: 0 0 0 1.5;
+    -fx-border-style: segments(5, 4);
+    -fx-padding: 0 4 0 8;
+    -fx-translate-x: -8;   /* half the 14px gap, so the line sits between two bars */
+}
+
+.run-flag-text {
+    -fx-font-size: 13px;
+    -fx-background-color: -paper;
+}
+
+.run-days {
+    -fx-spacing: 14;
+    -fx-padding: 7 0 0 0;
+}
+
+.run-days .label {
+    -fx-font-size: 12.5px;
+}
+
+.stats-side {
+    -fx-spacing: 22;
+}
+
+.stats-card {
+    -fx-spacing: -4;   /* JavaFX gives the 44px number more line height than the mock's 1.1 */
+    -fx-padding: 18 20;
+    -fx-border-color: -hairline;
+    -fx-border-radius: 12;
+}
+
+.card-key {
+    -fx-font-size: 14.5px;
+}
+
+.card-value {
+    -fx-font-size: 44px;
+    -fx-font-weight: bold;
+}
+
+.card-unit {
+    -fx-font-size: 16px;
+    -fx-padding: 0 0 0 6;
+}
+
+.type-grid {
+    -fx-hgap: 10;
+    -fx-vgap: 0;
+    -fx-padding: 12 0 0 0;
+}
+
+.type-grid .label {
+    -fx-font-size: 15px;
+    -fx-padding: 6 0;
+}
+
+.type-grid .type-count {
+    -fx-text-fill: -red-pen;
+    -fx-font-weight: bold;
+}
+
+/* Folders and Settings pages, from the R6 mocks: same header and panels as the Stats page */
+.folders-page {
+    -fx-padding: 29 44 34 44;
+    -fx-spacing: 26;
+}
+
+.run-card {
+    -fx-padding: 18 20;
+    -fx-spacing: 8;   /* the mock's 10, less JavaFX's taller lines */
+    -fx-border-color: -hairline;
+    -fx-border-radius: 12;
+}
+
+.run-card .label {
+    -fx-font-size: 15px;
+}
+
+.run-card .panel-title {
+    -fx-font-size: 17px;
+}
+
+.run-card .run-done {
+    -fx-font-weight: bold;
+}
+
+.run-card .run-file {
+    -fx-font-size: 14px;
+}
+
+.run-card .progress-bar {
+    -fx-pref-height: 10;
+    -fx-max-height: 10;
+    -fx-padding: 0;
+}
+
+.run-card .progress-bar .track {
+    -fx-background-color: -booklet;
+    -fx-background-insets: 0;
+    -fx-background-radius: 5;
+}
+
+.run-card .progress-bar .bar {
+    -fx-background-color: -ink;
+    -fx-background-insets: 0;
+    -fx-background-radius: 5;
+    -fx-padding: 5;
+}
+
+.stats-table .path-cell {
+    -fx-font-size: 14px;
+}
+
+.stats-table .link-cell {
+    -fx-alignment: center-right;
+    -fx-padding: 0 20;
+    -fx-border-color: transparent transparent -row-line transparent;
+}
+
+.stats-table .table-head.link-cell {
+    -fx-background-color: -head;
+}
+
+.stats-table .new-row {
+    -fx-background-color: -note;
+}
+
+.stats-table .new-row.margin-cell {
+    -fx-text-fill: -amber;
+    -fx-font-weight: normal;
+    -fx-font-size: 14px;
+}
+
+.stats-table .last-row {
+    -fx-border-color: transparent;
+}
+
+.stats-table .last-row.margin-cell {
+    -fx-border-color: transparent transparent transparent -margin-line;
+}
+
+.remove-link {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -ink;
+    -fx-underline: true;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+}
+
+.remove-link:visited {
+    -fx-text-fill: -ink;   /* no purple after a click */
+}
+
+.folders-hint {
+    -fx-font-size: 14.5px;
+    -fx-line-spacing: 4;
+}
+
+.stats-header .button.outline {
+    -fx-graphic-text-gap: 8;
+}
+
+.settings-column {
+    -fx-spacing: 22;
+    -fx-max-width: 820;
+}
+
+.panel-inside {
+    -fx-padding: 18 20;
+}
+
+.settings-lead {
+    -fx-font-size: 15px;
+    -fx-padding: 0 0 14 0;
+}
+
+.choice {
+    -fx-padding: 16 18;
+    -fx-border-color: -hairline;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+}
+
+.choice:chosen {
+    -fx-background-color: -ink, -head;   /* the same outline as the picked search result */
+    -fx-background-insets: 0, 2;
+    -fx-border-color: transparent;
+}
+
+.choice-title {
+    -fx-font-size: 16.5px;
+    -fx-font-weight: bold;
+}
+
+.choice-text {
+    -fx-font-size: 14px;
+    -fx-line-spacing: 3;
+}
+
+.radio-button {
+    -fx-padding: 2 0 0 0;
+}
+
+.radio-button .radio {
+    -fx-background-color: -ink, -paper;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 9;
+    -fx-padding: 7;   /* 18px circle */
+}
+
+.radio-button .dot {
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+    -fx-background-radius: 4;
+}
+
+.radio-button:selected .dot {
+    -fx-background-color: -ink;
+}
+
+.segments {
+    -fx-border-color: -ink;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 9;
+    -fx-background-radius: 9;
+}
+
+.segments .toggle-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-padding: 8 22;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -ink;
+    -fx-cursor: hand;
+}
+
+.segments .toggle-button:selected {
+    -fx-background-color: -ink;
+    -fx-text-fill: -paper;
+}
+
+.segments .toggle-button.left:selected {
+    -fx-background-radius: 7.5 0 0 7.5;
+}
+
+.segments .toggle-button.right:selected {
+    -fx-background-radius: 0 7.5 7.5 0;
+}
+
+.type-chip {
+    -fx-padding: 9 14;
+    -fx-font-size: 15px;
+    -fx-text-fill: -ink;
+    -fx-border-color: -hairline;
+    -fx-border-radius: 9;
+    -fx-graphic-text-gap: 9;
+    -fx-cursor: hand;
+}
+
+.type-chip .box {
+    -fx-background-color: -ink, -paper;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 4, 2;
+    -fx-padding: 3;   /* 18px box with the mark inside */
+}
+
+.type-chip:selected .box {
+    -fx-background-color: -ink;
+}
+
+.type-chip .mark {
+    -fx-background-color: transparent;
+    -fx-padding: 6;
+}
+
+.type-chip:selected .mark {
+    -fx-background-color: -paper;
+}
+
+.settings-foot {
+    -fx-font-size: 14.5px;
+}
+
+/* scroll bars in the theme colours: Modena's grey ones glare on the dark theme */
+.scroll-bar,
+.scroll-bar .track,
+.scroll-bar .track-background {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: -hairline;
+    -fx-background-radius: 4;
+    -fx-background-insets: 2;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-shape: "";
+    -fx-padding: 0;
+}
+
+.corner {
+    -fx-background-color: transparent;
+}
