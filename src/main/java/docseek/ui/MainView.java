@@ -1,5 +1,7 @@
 package docseek.ui;
 
+import docseek.index.IndexStats;
+import java.util.List;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -19,7 +21,18 @@ public class MainView {
 
         ToggleButton search = navButton("Search", new Label("Search comes here"));
         ToggleButton folders = navButton("Folders", new Label("Folders come here"));
-        ToggleButton stats = navButton("Stats", new Label("Your index at a glance"));
+        StatsView statsView = new StatsView();
+        IndexStats fakeTotals = new IndexStats(1248, 38412, 412.3);
+        statsView.show(fakeTotals);
+        statsView.showFolders(List.of(
+                new FolderRow("M111 notes", 644, 19207, 388),
+                new FolderRow("M114 reading", 418, 14982, 471),
+                new FolderRow("docseek repo", 186, 6145, 362)),
+                fakeTotals);   // fake data until Adam exposes it
+        statsView.showFileTypes(List.of(
+                new TypeRow(".md", 512), new TypeRow(".txt", 401),
+                new TypeRow(".java", 236), new TypeRow(".html", 99)));
+        ToggleButton stats = navButton("Stats", statsView.getRoot());
 
         VBox rail = new VBox(logo, search, folders, stats);
         rail.getStyleClass().add("rail");
