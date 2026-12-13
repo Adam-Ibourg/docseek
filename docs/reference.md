@@ -51,3 +51,4 @@ Every rule here has a test.
 | 2026-12-12 | Equal scores are sorted by path | the same query always gives the same order |
 | 2026-12-13 | BM25 uses idf = ln(1 + (N - df + 0.5) / (df + 0.5)), k1 = 1.2, b = 0.75 | idf never goes negative, even for words found in most documents |
 | 2026-12-13 | Document text is stored in the database | snippets work after a restart without reading the files again |
+| 2026-12-13 | A file is read again only if its size or modification date changed | fast re-indexing without reading every file |

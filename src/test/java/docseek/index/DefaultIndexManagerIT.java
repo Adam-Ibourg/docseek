@@ -1,0 +1,123 @@
+package docseek.index;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import docseek.analysis.TestAnalyzers;
+import docseek.crawl.Crawler;
+import docseek.crawl.extract.ExtractorFactory;
+import docseek.crawl.extract.TextExtractor;
+import docseek.storage.Database;
+import docseek.storage.SqliteIndexRepository;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+
+class DefaultIndexManagerIT {
+
+    @TempDir
+    Path dir;
+
+    private Database db;
+    private int reads;
+
+    // counts how many files get read
+    private final ExtractorFactory factory = new ExtractorFactory() {
+        @Override
+        public Optional<TextExtractor> forFile(Path file) {
+            reads++;
+            return super.forFile(file);
+        }
+    };
+
+    @BeforeEach
+    void setUp() {
+        db = new Database(dir.resolve("test.db"));
+    }
+
+    @AfterEach
+    void tearDown() {
+        db.close();
+    }
+
+    private IndexManager manager() {
+        return new DefaultIndexManager(new Crawler(), factory,
+                TestAnalyzers.standard(), new SqliteIndexRepository(db));
+    }
+
+    private Path file(String name, String content) throws IOException {
+        Path path = dir.resolve(name);
+        Files.createDirectories(path.getParent());
+        return Files.writeString(path, content);
+    }
+
+    private void indexFolders(IndexManager manager, String... names) {
+        List<Path> folders = Arrays.stream(names).map(dir::resolve).toList();
+        manager.indexFolders(folders, (done, total, f) -> {});
+    }
+
+    @Test
+    void editedFileIsReindexed() throws IOException {
+        file("docs/a.txt", "java");
+        IndexManager m = manager();
+        indexFolders(m, "docs");
+
+        file("docs/a.txt", "python code");
+        indexFolders(m, "docs");
+
+        assertEquals(1, m.index().get("python").size());
+        assertTrue(m.index().get("java").isEmpty());
+        assertEquals(1, m.stats().documents());
+    }
+
+    @Test
+    void deletedFileDisappears() throws IOException {
+        Path a = file("docs/a.txt", "java");
+        file("docs/b.txt", "python");
+        IndexManager m = manager();
+        indexFolders(m, "docs");
+
+        Files.delete(a);
+        indexFolders(m, "docs");
+
+        assertEquals(1, m.stats().documents());
+        assertTrue(m.index().get("java").isEmpty());
+    }
+
+    @Test
+    void unchangedFilesAreNotReadAgainAfterARestart() throws IOException {
+        file("docs/a.txt", "java");
+        indexFolders(manager(), "docs");
+
+        indexFolders(manager(), "docs");
+
+        assertEquals(1, reads);
+    }
+
+    @Test
+    void otherFoldersAreKept() throws IOException {
+        file("one/a.txt", "java");
+        file("two/b.txt", "python");
+        IndexManager m = manager();
+        indexFolders(m, "one", "two");
+
+        indexFolders(m, "one");
+
+        assertEquals(2, m.stats().documents());
+    }
+
+    @Test
+    void reportsProgressForEachFile() throws IOException {
+        file("docs/a.txt", "java");
+        file("docs/b.txt", "python");
+        List<Integer> steps = new ArrayList<>();
+
+        manager().indexFolders(List.of(dir.resolve("docs")),
+                (done, total, f) -> steps.add(done));
+
+        assertEquals(List.of(1, 2), steps);
+    }
+
+}
