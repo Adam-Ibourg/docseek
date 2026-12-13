@@ -42,4 +42,14 @@ class DocumentDaoIT {
         assertEquals(0, dao.count());
         assertEquals(0.0, dao.averageLength(), 1e-9);
     }
+
+    @Test
+    void savingTheSamePathAgainUpdatesIt() {
+        dao.insertAll(List.of(new DocumentRow(new Document(1, "a.txt", "java"), 4, 100, 1)));
+        dao.insertAll(List.of(new DocumentRow(new Document(7, "a.txt", "python"), 6, 200, 1)));
+
+        assertEquals(1, dao.count());
+        assertEquals(new Document(1, "a.txt", "python"), dao.findAll().get(0).document());
+    }
+
 }

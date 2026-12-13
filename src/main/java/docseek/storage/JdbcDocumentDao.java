@@ -14,8 +14,12 @@ public class JdbcDocumentDao implements DocumentDao {
     }
 
     public void insertAll(List<DocumentRow> rows) {
+        // a path that is already stored is updated and keeps its id
         String sql = "INSERT INTO documents (id, path, size, last_modified, length, text)"
-                + " VALUES (?, ?, ?, ?, ?, ?)";
+                + " VALUES (?, ?, ?, ?, ?, ?)"
+                + " ON CONFLICT(path) DO UPDATE SET size = excluded.size,"
+                + " last_modified = excluded.last_modified,"
+                + " length = excluded.length, text = excluded.text";
         try (PreparedStatement s = database.connection().prepareStatement(sql)) {
             for (DocumentRow row : rows) {
                 s.setInt(1, row.document().id());
