@@ -55,6 +55,20 @@
                     <mainClass>docseek.ui.DocSeekApp</mainClass>
                 </configuration>
             </plugin>
+            <!-- runs the *IT tests (they use a real SQLite file) during mvn verify -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 

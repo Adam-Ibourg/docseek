@@ -80,7 +80,7 @@ class IndexRepositoryIT {
     void keepsTheGivenStamps() {
         try (Database db = new Database(dir.resolve("test.db"))) {
             IndexRepository repository = new SqliteIndexRepository(db);
-            var stamps = java.util.Map.of(Path.of("a.txt"), new FileStamp(5, 100));
+            var stamps = java.util.Map.of(d1.path(), new FileStamp(5, 100));
             repository.save(indexOf(d1), stamps);
 
             assertEquals(stamps, repository.stamps());
