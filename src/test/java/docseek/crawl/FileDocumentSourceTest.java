@@ -46,13 +46,13 @@ class FileDocumentSourceTest {
     }
 
     @Test
-    void skipsAFileWithABadEncoding() throws IOException {
-        Files.write(root.resolve("bad.txt"), new byte[] {(byte) 0xC3, 0x28});
+    void readsAFileThatIsNotUtf8() throws IOException {
+        // not valid UTF-8, so it is read as Windows-1252 instead of being skipped
+        Files.write(root.resolve("old.txt"), new byte[] {(byte) 0xC3, 0x28});
         Files.writeString(root.resolve("good.txt"), "fine");
 
         List<Document> documents = source.load(List.of(root));
 
-        assertEquals(1, documents.size());
-        assertEquals("fine", documents.get(0).text());
+        assertEquals(2, documents.size());
     }
 }

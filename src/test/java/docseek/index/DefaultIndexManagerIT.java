@@ -120,4 +120,31 @@ class DefaultIndexManagerIT {
         assertEquals(List.of(1, 2), steps);
     }
 
+    @Test
+    void countsNewEditedAndDeletedFiles() throws IOException {
+        file("notes/a.txt", "java");
+        Path edited = file("notes/b.txt", "python");
+        Path deleted = file("notes/c.txt", "ruby");
+        IndexManager manager = manager();
+        indexFolders(manager, "notes");
+        assertEquals(0, manager.changedFiles(List.of(dir.resolve("notes"))));
+
+        file("notes/new.txt", "kotlin");
+        Files.writeString(edited, "python and more");
+        Files.delete(deleted);
+        assertEquals(3, manager.changedFiles(List.of(dir.resolve("notes"))));
+    }
+
+    @Test
+    void readdedFolderCountsAsChanged() throws IOException {
+        file("notes/a.txt", "java");
+        file("notes/b.txt", "python");
+        DefaultIndexManager manager = (DefaultIndexManager) manager();
+        indexFolders(manager, "notes");
+        for (var d : java.util.List.copyOf(manager.index().allDocuments())) {
+            manager.index().remove(d);                   // what removing the folder does
+        }
+        manager.indexFolders(List.of(), (done, total, f) -> {});
+        assertEquals(2, manager.changedFiles(List.of(dir.resolve("notes"))));
+    }
 }

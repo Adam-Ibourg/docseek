@@ -89,16 +89,21 @@ class ResultCell extends ListCell<Result> {
         }
         int last = 0;
         for (Span span : joined(s)) {
-            parts.add(new Text(s.text().substring(last, span.start())));
-            Label hit = new Label(s.text().substring(span.start(), span.end()));
+            parts.add(new Text(flat(s.text().substring(last, span.start()))));
+            Label hit = new Label(flat(s.text().substring(span.start(), span.end())));
             hit.getStyleClass().add("hit");
             parts.add(hit);
             last = span.end();
         }
-        parts.add(new Text(s.text().substring(last)));
+        parts.add(new Text(flat(s.text().substring(last))));
         if (!whole.endsWith(part)) {
             parts.add(new Text("…"));
         }
         return parts;
+    }
+
+    // code keeps its line breaks and indents, the result row shows it on one flowing line
+    private static String flat(String text) {
+        return text.replaceAll("\\s+", " ");
     }
 }

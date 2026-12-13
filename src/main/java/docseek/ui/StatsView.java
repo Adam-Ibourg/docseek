@@ -4,6 +4,7 @@ import docseek.index.IndexStats;
 import java.util.List;
 import java.util.Locale;
 import javafx.beans.binding.Bindings;
+import javafx.css.PseudoClass;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
@@ -22,6 +23,8 @@ import javafx.scene.layout.VBox;
 
 // the Stats page: header, folder table, indexing runs chart, and the number cards on the right
 public class StatsView implements StatsScreen {
+
+    private static final PseudoClass ERROR = PseudoClass.getPseudoClass("error");
 
     private final GridPane page = new GridPane();
     private final ScrollPane root = new ScrollPane(page);    // small windows can scroll down
@@ -154,6 +157,9 @@ public class StatsView implements StatsScreen {
         runsPanel.setVisible(!nothing);
         side.setVisible(!nothing);
         reindex.setVisible(!nothing);       // nothing to re-index yet: the Folders page comes first
+        if (nothing) {
+            note.setVisible(false);         // an old "3 files changed" means nothing on an empty index
+        }
     }
 
     @Override
@@ -219,6 +225,7 @@ public class StatsView implements StatsScreen {
     }
 
     // one bar per indexing run, the last one dark; a dashed line marks a run with a note
+    @Override
     public void showRuns(List<RunPoint> runs, String range) {
         runRange.setText(range);
         bars.getChildren().clear();
@@ -261,9 +268,28 @@ public class StatsView implements StatsScreen {
     }
 
     // "3 files changed since the last index"; 0 hides the note
+    @Override
     public void showChanged(int files) {
         changed.setText(files + (files == 1 ? " file" : " files") + " changed since the last index");
+        note.pseudoClassStateChanged(ERROR, false);
         note.setVisible(files > 0);
+    }
+
+    // a run started from here or from the Folders page: the button says what is going on
+    public void setBusy(boolean busy) {
+        reindex.setDisable(busy);
+        reindex.setText(busy ? "Indexing…" : "Re-index now");
+    }
+
+    public void showProgress(int done, int total) {
+        reindex.setText(String.format(Locale.US, "Indexing %,d of %,d", done, total));
+    }
+
+    // why Re-index did nothing, in the note next to the title
+    public void showError(String text) {
+        changed.setText(text);
+        note.pseudoClassStateChanged(ERROR, true);
+        note.setVisible(true);
     }
 
     public void onReindex(Runnable action) {

@@ -7,7 +7,12 @@ import java.util.function.Consumer;
 import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
@@ -34,6 +39,8 @@ public class SettingsView {
     private final List<CheckBox> types = List.of(new CheckBox(".txt"), new CheckBox(".md"),
             new CheckBox(".java"), new CheckBox(".html"));
     private final Label typesOn = new Label();
+    private final Button clear = new Button("Clear index…");
+    private Runnable clearAction = () -> { };
 
     public SettingsView() {
         Label title = new Label("Settings");
@@ -71,12 +78,21 @@ public class SettingsView {
         }
         countTypes();
 
+        Label clearLead = new Label("Delete the index, the run history and your folder list. "
+                + "Your files on disk are never touched.");
+        clearLead.getStyleClass().add("settings-lead");
+        clearLead.setWrapText(true);
+        clear.getStyleClass().addAll("outline", "danger");
+        clear.setOnAction(event -> confirmClear());
+        HBox clearLine = new HBox(clear);                       // keeps the button at its own width
+
         Label saved = new Label("Index saved in docseek.db");
         saved.getStyleClass().add("settings-foot");
         VBox column = new VBox(
                 panel("Ranking", null, new VBox(lead, choices)),
                 panel("Appearance", null, themeLine),
                 panel("File types to index", typesOn, typeChips),
+                panel("Index", null, new VBox(clearLead, clearLine)),
                 saved);
         column.getStyleClass().add("settings-column");
 
@@ -162,7 +178,7 @@ public class SettingsView {
         (name.equals("Dark") ? dark : light).setSelected(true);
     }
 
-    public void onTheme(Consumer<String> action) {          // "Light" or "Dark", for R8
+    public void onTheme(Consumer<String> action) {          // "Light" or "Dark"
         theme.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now != null) {
                 action.accept(((ToggleButton) now).getText());
@@ -170,10 +186,44 @@ public class SettingsView {
         });
     }
 
+    public void showFileTypes(Set<String> on) {
+        for (CheckBox type : types) {
+            type.setSelected(on.contains(type.getText()));
+        }
+    }
+
     public void onFileTypes(Consumer<Set<String>> action) {
         for (CheckBox type : types) {
             type.selectedProperty().addListener((obs, was, now) -> action.accept(chosenTypes()));
         }
+    }
+
+    public void onClearIndex(Runnable action) {
+        clearAction = action;
+    }
+
+    // nothing is deleted until the user says yes
+    private void confirmClear() {
+        ButtonType yes = new ButtonType("Clear index", ButtonBar.ButtonData.OK_DONE);
+        ButtonType no = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
+                "This deletes the index, the run history and your folder list from docseek.db. "
+                        + "Your files on disk are not touched.", yes, no);
+        alert.setTitle("Clear index");
+        alert.setHeaderText("Clear the whole index?");
+        alert.setGraphic(null);                                 // no blue question mark, the title says it
+        alert.initOwner(root.getScene().getWindow());
+        DialogPane pane = alert.getDialogPane();
+        pane.getStylesheets().setAll(root.getScene().getStylesheets());   // a dialog has its own scene
+        pane.getStyleClass().add("confirm");
+        pane.lookupButton(yes).getStyleClass().addAll("primary", "danger");
+        pane.lookupButton(no).getStyleClass().add("outline");
+        alert.setOnHidden(event -> {
+            if (alert.getResult() == yes) {
+                clearAction.run();
+            }
+        });
+        alert.show();                                           // not showAndWait: that fails if opened mid-animation
     }
 
     public Parent getRoot() {

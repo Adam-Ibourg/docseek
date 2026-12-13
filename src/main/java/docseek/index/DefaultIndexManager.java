@@ -52,6 +52,26 @@ public class DefaultIndexManager implements IndexManager {
         repository.save(index, stamps);
     }
 
+    // for "3 files changed since the last index" on the stats page
+    public int changedFiles(List<Path> folders) {
+        List<Path> files = crawler.crawl(folders);
+        Set<Path> indexed = index.allDocuments().stream().map(Document::path).collect(Collectors.toSet());
+        int changed = 0;
+        for (Path file : files) {
+            // not indexed (new, or its folder was removed and added back) or edited
+            if (!indexed.contains(file) || !FileStamp.of(file).equals(stamps.get(file))) {
+                changed++;
+            }
+        }
+        Set<Path> found = new HashSet<>(files);
+        for (Document d : index.allDocuments()) {
+            if (!found.contains(d.path())) {
+                changed++;                                   // deleted, or its folder was removed
+            }
+        }
+        return changed;
+    }
+
     public InvertedIndex index() {
         return index;
     }

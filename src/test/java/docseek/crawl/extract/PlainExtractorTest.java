@@ -29,4 +29,13 @@ class PlainExtractorTest {
 
         assertEquals("Index Writer index Writer;", new JavaExtractor().extract(f));
     }
+
+    @Test
+    void windowsEncodedFileIsReadToo() throws IOException {
+        // "M114 · Software" saved by an old Windows tool: 0xB7 is not valid UTF-8
+        Path f = Files.write(root.resolve("notes.txt"),
+                "M114 \u00b7 Software".getBytes(java.nio.charset.Charset.forName("windows-1252")));
+
+        assertEquals("M114 \u00b7 Software", new TxtExtractor().extract(f));
+    }
 }

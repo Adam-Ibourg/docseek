@@ -53,3 +53,4 @@ Every rule here has a test.
 | 2026-12-13 | Document text is stored in the database | snippets work after a restart without reading the files again |
 | 2026-12-13 | Search box uses RichTextFX | a plain TextField has one style, RichTextFX colors `AND`, `OR`, `NOT` and phrases as you type |
 | 2026-12-13 | A file is read again only if its size or modification date changed | fast re-indexing without reading every file |
+| 2026-12-13 | Clear index deletes the folder list and run history too, after a confirmation | starting over means a clean docseek.db, files on disk are never touched |

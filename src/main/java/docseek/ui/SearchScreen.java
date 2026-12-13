@@ -15,6 +15,8 @@ interface SearchScreen {
     void showCount(int found, long millis);    // "18 documents found in 4 ms"
     void showRanking(String name);             // "TF-IDF" or "BM25", set once
     void showError(String text);
+    void showNote(String text);                // a calm message, e.g. while indexing
+    void showSearching();                      // a search started, its results come later
     void onType(Consumer<String> action);
     void showSuggestions(List<String> suggestions);
     void onOpen(Consumer<Document> action);         // the user wants to open a result

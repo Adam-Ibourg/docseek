@@ -55,6 +55,22 @@ public class FakeIndexManager implements IndexManager {
     }
 
     @Override
+    public int changedFiles(List<Path> folders) {
+        int changed = 0;
+        for (Document d : disk.values()) {
+            if (isInside(d.path(), folders) && !index.allDocuments().contains(d)) {
+                changed++;                                   // new, or its text changed
+            }
+        }
+        for (Document d : index.allDocuments()) {
+            if (!disk.containsKey(d.path()) || !isInside(d.path(), folders)) {
+                changed++;                                   // gone
+            }
+        }
+        return changed;
+    }
+
+    @Override
     public InvertedIndex index() {
         return index;
     }

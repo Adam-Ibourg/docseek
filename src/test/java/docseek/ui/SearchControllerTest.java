@@ -1,6 +1,7 @@
 package docseek.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +12,7 @@ import docseek.engine.FakeIndexManager;
 import docseek.engine.SearchEngine;
 import docseek.model.Document;
 import docseek.model.Result;
+import docseek.rank.BM25Ranker;
 import docseek.rank.TfIdfRanker;
 import docseek.snippet.Snippet;
 import docseek.snippet.Span;
@@ -41,6 +43,9 @@ class SearchControllerTest {
         Integer count;
         long millis = -1;
         String error;
+        String note;
+        String ranking;
+        List<String> calls = new ArrayList<>();
 
         void pressEnter(String query) {
             action.accept(query);
@@ -79,6 +84,7 @@ class SearchControllerTest {
         public void showResults(List<Result> found, Function<Document, Snippet> snippetOf,
                                 Function<Document, Explanation> explainOf) {
             this.results = found;
+            calls.add("results");
             this.snippetOf = snippetOf;
             this.explainOf = explainOf;
         }
@@ -92,6 +98,17 @@ class SearchControllerTest {
 
         @Override
         public void showRanking(String name) {
+            ranking = name;
+        }
+
+        @Override
+        public void showSearching() {
+            calls.add("searching");
+        }
+
+        @Override
+        public void showNote(String text) {
+            note = text;
         }
 
         @Override
@@ -105,17 +122,21 @@ class SearchControllerTest {
     private final List<Path> opened = new ArrayList<>();
     private final Document a = new Document(1, "notes/a.txt", "java search engine");
     private final Document b = new Document(2, "notes/b.txt", "python and java scripts");
+    private FakeIndexManager manager;
+    private SearchEngine engine;
+    private SearchController controller;
 
     @BeforeEach
     void setUp() {
         Analyzer analyzer = TestAnalyzers.standard();
-        FakeIndexManager manager = new FakeIndexManager(analyzer);
+        manager = new FakeIndexManager(analyzer);
         manager.putFile(a);
         manager.putFile(b);
-        SearchEngine engine = new SearchEngine(analyzer, manager,
+        engine = new SearchEngine(analyzer, manager,
                 new TfIdfRanker(manager.index()), new WindowSnippetMaker(analyzer));
         engine.indexFolders(List.of(Path.of("notes")), (done, total, file) -> { });
-        new SearchController(screen, engine, opened::add);   // remembers instead of opening
+        controller = new SearchController(screen, engine, opened::add,   // remembers instead of opening
+                Runnable::run, Runnable::run);
     }
 
     @Test
@@ -235,8 +256,95 @@ class SearchControllerTest {
                 new TfIdfRanker(manager.index()), new WindowSnippetMaker(analyzer)),
                 path -> {
                     throw new IllegalStateException("no app for .txt");
-                });
+                }, Runnable::run, Runnable::run);
         other.open.accept(new Document(9, file.toString(), "java"));
         assertEquals("Could not open notes.txt", other.error);
+    }
+
+    @Test
+    void indexingClearsTheResults() {
+        screen.pressEnter("java");
+        controller.setIndexing(true);
+        assertEquals(List.of(), screen.results);
+        assertEquals(SearchController.INDEXING, screen.note);
+    }
+
+    @Test
+    void noSearchWhileIndexing() {
+        controller.setIndexing(true);
+        screen.pressEnter("java");
+        assertEquals(List.of(), screen.results);
+        assertNull(screen.count);
+    }
+
+    @Test
+    void noSuggestionsWhileIndexing() {
+        controller.setIndexing(true);
+        screen.type("ja");
+        assertEquals(List.of(), screen.suggestions);
+    }
+
+    @Test
+    void searchWorksAgainAfterIndexing() {
+        controller.setIndexing(true);
+        controller.setIndexing(false);
+        assertEquals("Index ready: 2 documents", screen.note);
+        screen.pressEnter("java");
+        assertEquals(2, screen.count);
+    }
+
+    @Test
+    void emptyIndexSaysToAddAFolder() {
+        Analyzer analyzer = TestAnalyzers.standard();
+        FakeIndexManager empty = new FakeIndexManager(analyzer);
+        FakeScreen fresh = new FakeScreen();
+        new SearchController(fresh, new SearchEngine(analyzer, empty,
+                new TfIdfRanker(empty.index()), new WindowSnippetMaker(analyzer)), opened::add,
+                Runnable::run, Runnable::run);
+        assertEquals(SearchController.NOTHING_YET, fresh.note);
+    }
+
+    @Test
+    void rankingCanChange() {
+        screen.pressEnter("search");
+        double tfidf = screen.results.get(0).getScore();
+        controller.useRanking("BM25", new BM25Ranker(manager.index(), 1.2, 0.75));
+        screen.pressEnter("search");
+        assertEquals("BM25", screen.ranking);
+        assertNotEquals(tfidf, screen.results.get(0).getScore());
+    }
+
+    // a controller whose searches wait in a list until the test runs them
+    private SearchController waiting(List<Runnable> queue, FakeScreen on) {
+        return new SearchController(on, engine, opened::add, queue::add, Runnable::run);
+    }
+
+    @Test
+    void loadingShowsBeforeTheResults() {
+        screen.pressEnter("java");
+        assertEquals(List.of("searching", "results"), screen.calls);
+    }
+
+    @Test
+    void resultsAfterIndexingStartedAreDropped() {
+        List<Runnable> queue = new ArrayList<>();
+        FakeScreen fresh = new FakeScreen();
+        SearchController slow = waiting(queue, fresh);
+        fresh.pressEnter("java");
+        slow.setIndexing(true);
+        queue.forEach(Runnable::run);                 // the search ends after indexing began
+        assertEquals(List.of(), fresh.results);
+    }
+
+    @Test
+    void onlyTheNewestSearchShows() {
+        List<Runnable> queue = new ArrayList<>();
+        FakeScreen fresh = new FakeScreen();
+        waiting(queue, fresh);
+        fresh.pressEnter("python");
+        fresh.pressEnter("search");
+        queue.forEach(Runnable::run);
+        assertEquals(List.of(a), fresh.results.stream().map(Result::getDocument).toList());
+        assertEquals(1, fresh.calls.stream().filter("results"::equals).count());
     }
 }

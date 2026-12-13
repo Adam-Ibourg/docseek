@@ -998,3 +998,76 @@
 .corner {
     -fx-background-color: transparent;
 }
+
+/* loading icon over the results while a slow search runs */
+.searching {
+    -fx-max-width: 36;
+    -fx-max-height: 36;
+    -fx-progress-color: -ink;
+}
+
+/* the stats note when Re-index can't run */
+.note:error {
+    -fx-border-color: -amber;
+}
+
+.note:error .label {
+    -fx-font-weight: bold;
+}
+
+/* Clear index: the one button that deletes something, in red pen */
+.settings-column .button,
+.dialog-pane.confirm .button {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16.5;
+    -fx-background-radius: 9;
+    -fx-border-radius: 9;
+    -fx-border-width: 1.5;
+}
+
+.button.outline.danger {
+    -fx-border-color: -red-pen;
+    -fx-text-fill: -red-pen;
+}
+
+.button.primary.danger {
+    -fx-background-color: -red-pen;
+    -fx-border-color: -red-pen;
+    -fx-text-fill: -paper;
+}
+
+.button.primary.danger:hover {
+    -fx-background-color: derive(-red-pen, -12%);
+}
+
+/* the confirmation before clearing, in the booklet colours */
+.dialog-pane.confirm {
+    -fx-background-color: -paper;
+    -fx-padding: 0;
+    -fx-pref-width: 480;
+}
+
+.dialog-pane.confirm > .header-panel {
+    -fx-background-color: -head;
+    -fx-padding: 18 24;
+    -fx-border-color: transparent transparent -row-line transparent;
+}
+
+.dialog-pane.confirm > .header-panel .label {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -ink;
+}
+
+.dialog-pane.confirm > .content.label {
+    -fx-font-size: 15px;
+    -fx-line-spacing: 3;
+    -fx-padding: 18 24 8 24;
+    -fx-text-fill: -ink;
+    -fx-wrap-text: true;
+}
+
+.dialog-pane.confirm .button-bar {
+    -fx-padding: 8 24 20 24;
+}

@@ -33,6 +33,13 @@ public class Database implements AutoCloseable {
                         doc_id INTEGER NOT NULL REFERENCES documents(id),
                         positions TEXT NOT NULL,
                         PRIMARY KEY (term_id, doc_id))""");
+            s.execute("""
+                    CREATE TABLE IF NOT EXISTS folders (
+                        position INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE)""");
+            s.execute("""
+                    CREATE TABLE IF NOT EXISTS runs (
+                        id INTEGER PRIMARY KEY, at INTEGER NOT NULL,
+                        documents INTEGER NOT NULL, folders TEXT NOT NULL)""");
         }
     }
 
