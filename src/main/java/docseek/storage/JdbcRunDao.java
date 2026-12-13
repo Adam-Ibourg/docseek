@@ -43,6 +43,14 @@ public class JdbcRunDao implements RunDao {
         }
     }
 
+    public void deleteAll() {
+        try (Statement s = database.connection().createStatement()) {
+            s.executeUpdate("DELETE FROM runs");
+        } catch (SQLException e) {
+            throw new StorageException("Cannot delete runs", e);
+        }
+    }
+
     // one path per line, an empty text means no folders
     private static List<Path> folders(String text) {
         return text.isEmpty() ? List.of() : text.lines().map(Path::of).toList();

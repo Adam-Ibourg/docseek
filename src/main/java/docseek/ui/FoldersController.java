@@ -1,15 +1,22 @@
 package docseek.ui;
 
 import docseek.engine.SearchEngine;
+import docseek.index.ProgressListener;
 import java.nio.file.Path;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class FoldersController {
+
+    private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH:mm");
 
     private final FoldersScreen screen;
     private final SearchEngine engine;
@@ -17,9 +24,13 @@ public class FoldersController {
     private final Executor ui;           // where the screen may be touched
     private final List<Path> folders = new ArrayList<>();
     private boolean busy;
+    private Supplier<LocalTime> clock = LocalTime::now;
     private Consumer<List<Path>> onIndexed = indexed -> { };
     private Consumer<List<Path>> onChanged = changed -> { };
     private Consumer<Boolean> onBusy = now -> { };
+    private ProgressListener onProgress = (done, total, file) -> { };
+    private Consumer<String> onError = text -> { };
+    private Runnable onCleared = () -> { };
 
     public FoldersController(FoldersScreen screen, SearchEngine engine, Executor background, Executor ui) {
         this.screen = screen;
@@ -44,6 +55,25 @@ public class FoldersController {
     // told true when indexing starts and false when it ends, so search can wait
     public void onBusy(Consumer<Boolean> listener) {
         this.onBusy = listener;
+    }
+
+    // each file read, on the UI thread, so the stats page can show the progress too
+    public void onProgress(ProgressListener listener) {
+        this.onProgress = listener;
+    }
+
+    // every error, so a button on another page doesn't fail silently
+    public void onError(Consumer<String> listener) {
+        this.onError = listener;
+    }
+
+    // told after Clear index emptied everything
+    public void onCleared(Runnable listener) {
+        this.onCleared = listener;
+    }
+
+    void useClock(Supplier<LocalTime> clock) {        // tests pick the time
+        this.clock = clock;
     }
 
     // the folders saved last time, at start-up
@@ -76,31 +106,80 @@ public class FoldersController {
 
     public void index() {
         if (busy) {
-            return;                                 // Re-index on the stats page while a run is going
+            return;                                 // both Index buttons are greyed out meanwhile
         }
-        if (folders.isEmpty()) {
-            screen.showError("Add a folder first");
+        if (folders.isEmpty() && engine.stats().documents() == 0) {
+            error("Add a folder first");
             return;
         }
         List<Path> chosen = List.copyOf(folders);   // the list can change while indexing runs
         setBusy(true);
         background.execute(() -> {
             try {
-                engine.indexFolders(chosen, (done, total, file) ->
-                        ui.execute(() -> screen.showProgress(done, total, file)));
+                int changed = engine.changedFiles(chosen);   // before the run, so we can say what it did
+                engine.indexFolders(chosen, (done, total, file) -> ui.execute(() -> {
+                    screen.showProgress(done, total, file);
+                    onProgress.onProgress(done, total, file);
+                }));
                 long documents = engine.stats().documents();
                 Map<Path, Long> counts = counts(chosen, true);
+                String text = summary(chosen, changed, documents);
                 ui.execute(() -> {
                     screen.showCounts(counts);
-                    screen.showDone("Indexed " + documents + " documents");
+                    screen.showDone(text);
                     onIndexed.accept(chosen);
                 });
             } catch (RuntimeException e) {
-                ui.execute(() -> screen.showError("Indexing failed: " + e.getMessage()));
+                ui.execute(() -> error("Indexing failed: " + e.getMessage()));
             } finally {
                 ui.execute(() -> setBusy(false));
             }
         });
+    }
+
+    // "Up to date at 14:05: ...", so a run that had nothing to do still says it ran
+    private String summary(List<Path> chosen, int changed, long documents) {
+        String at = clock.get().format(HOUR);
+        if (chosen.isEmpty()) {
+            return "Done at " + at + ": no folders left, the index is empty";
+        }
+        String docs = String.format(Locale.US, "%,d %s", documents, documents == 1 ? "document" : "documents");
+        if (changed == 0) {
+            return "Up to date at " + at + ": " + docs + ", no files changed";
+        }
+        return "Indexed at " + at + ": " + changed + (changed == 1 ? " new or changed file, " : " new or changed files, ")
+                + docs;
+    }
+
+    // Clear index on the Settings page: the index, the folders and (through onCleared) the run history
+    public void clearAll() {
+        if (busy) {
+            error("Wait for indexing to finish, then clear the index");
+            return;
+        }
+        setBusy(true);
+        background.execute(() -> {
+            try {
+                engine.clear();
+                ui.execute(() -> {
+                    folders.clear();
+                    screen.showFolders(List.of());
+                    screen.showCounts(Map.of());
+                    onChanged.accept(List.of());
+                    screen.showDone("Index cleared");
+                    onCleared.run();
+                });
+            } catch (RuntimeException e) {
+                ui.execute(() -> error("Clearing failed: " + e.getMessage()));
+            } finally {
+                ui.execute(() -> setBusy(false));
+            }
+        });
+    }
+
+    private void error(String text) {
+        screen.showError(text);
+        onError.accept(text);
     }
 
     private void setBusy(boolean now) {

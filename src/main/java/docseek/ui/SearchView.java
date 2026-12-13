@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import javafx.animation.PauseTransition;
 import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -17,13 +18,16 @@ import javafx.scene.control.IndexRange;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 import javafx.stage.PopupWindow;
+import javafx.util.Duration;
 
 public class SearchView implements SearchScreen {
 
@@ -51,6 +55,8 @@ public class SearchView implements SearchScreen {
     private final Label placeholder = new Label(START_HINT);
     private Function<Document, Snippet> snippetOf = d -> new Snippet("", List.of());
     private final ExplainView explain = new ExplainView();
+    private final ProgressIndicator searching = new ProgressIndicator();      // turns while a slow search runs
+    private final PauseTransition slowSearch = new PauseTransition(Duration.millis(150));
     private Function<Document, Explanation> explainOf = d -> null;
     private List<Path> roots = List.of();
 
@@ -107,8 +113,13 @@ public class SearchView implements SearchScreen {
             }
         });
 
-        HBox body = new HBox(results, explain.getRoot());       // no gap: the list's hairline is the divider
-        HBox.setHgrow(results, Priority.ALWAYS);
+        searching.getStyleClass().add("searching");
+        searching.setVisible(false);
+        searching.setMouseTransparent(true);
+        slowSearch.setOnFinished(event -> searching.setVisible(true));   // fast searches never show it
+        StackPane list = new StackPane(results, searching);
+        HBox body = new HBox(list, explain.getRoot());          // no gap: the list's hairline is the divider
+        HBox.setHgrow(list, Priority.ALWAYS);
         VBox.setVgrow(body, Priority.ALWAYS);                   // the body takes all the height left
 
         root.getChildren().addAll(bar, body);                   // no title, no page padding
@@ -274,6 +285,7 @@ public class SearchView implements SearchScreen {
 
     @Override
     public void showError(String text) {
+        doneSearching();
         status.setText(text);
         status.pseudoClassStateChanged(ERROR, true);
         status.setVisible(true);
@@ -281,7 +293,25 @@ public class SearchView implements SearchScreen {
     }
 
     @Override
+    public void showSearching() {
+        status.setText("Searching…");
+        status.pseudoClassStateChanged(ERROR, false);
+        status.setVisible(true);
+        found.setVisible(false);
+        placeholder.setVisible(false);                          // the turning icon takes its place
+        slowSearch.playFromStart();
+    }
+
+    private void doneSearching() {
+        slowSearch.stop();
+        searching.setVisible(false);
+        placeholder.setVisible(true);
+    }
+
+    @Override
     public void showNote(String text) {
+        doneSearching();
+        placeholder.setText(START_HINT);                        // a note is never "nothing matched"
         status.setText(text);
         status.pseudoClassStateChanged(ERROR, false);
         status.setVisible(true);
@@ -291,6 +321,7 @@ public class SearchView implements SearchScreen {
     @Override
     public void showResults(List<Result> found, Function<Document, Snippet> snippetOf,
                             Function<Document, Explanation> explainOf) {
+        doneSearching();
         this.snippetOf = snippetOf;
         this.explainOf = explainOf;
         results.getItems().setAll(found);   // clears the selection too

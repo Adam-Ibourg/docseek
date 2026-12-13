@@ -78,7 +78,7 @@ public class DocSeekApp extends Application {
         SettingsView settingsView = new SettingsView();
         MainView mainView = new MainView(searchView, foldersView, statsView, settingsView);
         SearchController search = new SearchController(searchView, engine,
-                path -> getHostServices().showDocument(path.toUri().toString()));
+                path -> getHostServices().showDocument(path.toUri().toString()), background, Platform::runLater);
         FoldersController folders = new FoldersController(foldersView, engine, background, Platform::runLater);
         StatsController stats = new StatsController(statsView, engine,
                 () -> runDao.findLast(StatsController.RUNS_SHOWN), background, Platform::runLater);
@@ -89,13 +89,24 @@ public class DocSeekApp extends Application {
             showFolders(list, searchView, mainView);
             stats.refresh(list);
         });
-        folders.onBusy(search::setIndexing);
+        folders.onBusy(now -> {
+            search.setIndexing(now);
+            statsView.setBusy(now);
+        });
+        folders.onProgress((done, total, file) -> statsView.showProgress(done, total));
+        folders.onError(statsView::showError);          // Re-index on Stats says why it did nothing
         folders.onIndexed(chosen -> {
             long at = System.currentTimeMillis();
             background.execute(() -> runDao.insert(new RunRow(at, engine.stats().documents(), chosen)));
             stats.refresh(chosen);                      // queued after the insert, so the chart has the new run
         });
         statsView.onReindex(folders::index);
+        mainView.onStatsShown(() -> stats.refresh(folders.folders()));   // edits made since show up
+        settingsView.onClearIndex(folders::clearAll);
+        folders.onCleared(() -> {
+            background.execute(runDao::deleteAll);
+            stats.refresh(List.of());                   // queued after the delete: back to the empty page
+        });
         stats.onFooter(mainView::showFooter);
 
         // settings: shown first, then listened to, so loading them doesn't count as a change

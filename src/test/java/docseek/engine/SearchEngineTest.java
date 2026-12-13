@@ -426,4 +426,12 @@ class SearchEngineTest {
         manager.putFile(new Document(6, "notes/e.txt", "new file"));
         assertEquals(1, engine.changedFiles(List.of(NOTES)));
     }
+
+    @Test
+    void clearEmptiesTheIndex() {
+        indexNotes();
+        engine.clear();
+        assertEquals(0, engine.stats().documents());
+        assertTrue(engine.suggest("jav").isEmpty());
+    }
 }

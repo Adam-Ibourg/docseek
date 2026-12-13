@@ -23,6 +23,7 @@ public class MainView {
     private final Label foot = new Label();
     private final Preferences prefs = Preferences.userNodeForPackage(MainView.class);   // remembers the theme
     private String theme = "Light";
+    private Runnable onStatsShown = () -> { };
 
     public MainView(SearchView searchView, FoldersView foldersView, StatsView statsView, SettingsView settingsView) {
         Label logo = new Label("DocSeek");
@@ -33,6 +34,7 @@ public class MainView {
                 event -> Platform.runLater(searchView::focus));   // caret in the box once the page is on screen
         ToggleButton folders = navButton("Folders", Icons.FOLDER, foldersView.getRoot());
         ToggleButton stats = navButton("Stats", Icons.STATS, statsView.getRoot());
+        stats.addEventHandler(ActionEvent.ACTION, event -> onStatsShown.run());   // fresh numbers each visit
         settingsView.onTheme(this::applyTheme);
         settingsView.showTheme(prefs.get("theme", "Light"));    // the theme picked last time
         root.sceneProperty().addListener((obs, old, scene) -> {
@@ -83,6 +85,10 @@ public class MainView {
             folder.getStyleClass().add("rail-folder");
             indexed.getChildren().add(folder);
         }
+    }
+
+    public void onStatsShown(Runnable action) {
+        onStatsShown = action;
     }
 
     public void showFooter(String text) {

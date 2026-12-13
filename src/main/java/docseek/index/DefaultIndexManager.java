@@ -55,10 +55,12 @@ public class DefaultIndexManager implements IndexManager {
     // for "3 files changed since the last index" on the stats page
     public int changedFiles(List<Path> folders) {
         List<Path> files = crawler.crawl(folders);
+        Set<Path> indexed = index.allDocuments().stream().map(Document::path).collect(Collectors.toSet());
         int changed = 0;
         for (Path file : files) {
-            if (!FileStamp.of(file).equals(stamps.get(file))) {
-                changed++;                                   // new or edited
+            // not indexed (new, or its folder was removed and added back) or edited
+            if (!indexed.contains(file) || !FileStamp.of(file).equals(stamps.get(file))) {
+                changed++;
             }
         }
         Set<Path> found = new HashSet<>(files);

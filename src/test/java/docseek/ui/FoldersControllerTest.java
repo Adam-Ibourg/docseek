@@ -12,6 +12,7 @@ import docseek.model.Document;
 import docseek.rank.TfIdfRanker;
 import docseek.snippet.WindowSnippetMaker;
 import java.nio.file.Path;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -87,7 +88,9 @@ class FoldersControllerTest {
     private FoldersController start(FakeIndexManager manager) {
         SearchEngine engine = new SearchEngine(analyzer, manager,
                 new TfIdfRanker(manager.index()), new WindowSnippetMaker(analyzer));
-        return new FoldersController(screen, engine, Runnable::run, Runnable::run);
+        FoldersController controller = new FoldersController(screen, engine, Runnable::run, Runnable::run);
+        controller.useClock(() -> LocalTime.of(14, 5));
+        return controller;
     }
 
     private FakeIndexManager twoFiles() {
@@ -142,7 +145,7 @@ class FoldersControllerTest {
         start(twoFiles());
         screen.add.accept(Path.of("notes"));
         screen.index.run();
-        assertEquals("Indexed 2 documents", screen.done);
+        assertEquals("Indexed at 14:05: 2 new or changed files, 2 documents", screen.done);
         assertEquals(List.of(true, false), screen.busy);
     }
 
@@ -220,5 +223,72 @@ class FoldersControllerTest {
         controller.index();
         controller.index();                          // Re-index clicked during the run
         assertEquals(1, waiting.size());
+    }
+
+    @Test
+    void secondRunSaysUpToDate() {
+        start(twoFiles());
+        screen.add.accept(Path.of("notes"));
+        screen.index.run();
+        screen.index.run();
+        assertEquals("Up to date at 14:05: 2 documents, no files changed", screen.done);
+    }
+
+    @Test
+    void indexWithoutFoldersEmptiesTheIndex() {
+        FoldersController controller = start(twoFiles());
+        screen.add.accept(Path.of("notes"));
+        screen.index.run();
+        screen.remove.accept(notes);
+        controller.index();
+        assertEquals("Done at 14:05: no folders left, the index is empty", screen.done);
+        assertEquals(List.of(true, false, true, false), screen.busy);
+    }
+
+    @Test
+    void errorsAreToldToo() {
+        List<String> told = new ArrayList<>();
+        start(twoFiles()).onError(told::add);
+        screen.index.run();
+        assertEquals(List.of("Add a folder first"), told);
+    }
+
+    @Test
+    void progressIsToldToo() {
+        List<Integer> told = new ArrayList<>();
+        start(twoFiles()).onProgress((done, total, file) -> told.add(done));
+        screen.add.accept(Path.of("notes"));
+        screen.index.run();
+        assertEquals(List.of(1, 2), told);
+    }
+
+    @Test
+    void clearAllEmptiesEverything() {
+        FoldersController controller = start(twoFiles());
+        List<List<Path>> changed = new ArrayList<>();
+        List<String> cleared = new ArrayList<>();
+        controller.onFoldersChanged(changed::add);
+        controller.onCleared(() -> cleared.add("cleared"));
+        screen.add.accept(Path.of("notes"));
+        screen.index.run();
+        controller.clearAll();
+        assertEquals(List.of(), screen.folders);
+        assertEquals(List.of(), controller.folders());
+        assertEquals(List.of(), changed.get(changed.size() - 1));
+        assertEquals(List.of("cleared"), cleared);
+        assertEquals("Index cleared", screen.done);
+    }
+
+    @Test
+    void clearWhileIndexingWaits() {
+        List<Runnable> waiting = new ArrayList<>();
+        FakeIndexManager manager = twoFiles();
+        SearchEngine engine = new SearchEngine(analyzer, manager,
+                new TfIdfRanker(manager.index()), new WindowSnippetMaker(analyzer));
+        FoldersController controller = new FoldersController(screen, engine, waiting::add, Runnable::run);
+        screen.add.accept(Path.of("notes"));
+        controller.index();
+        controller.clearAll();
+        assertEquals("Wait for indexing to finish, then clear the index", screen.error);
     }
 }

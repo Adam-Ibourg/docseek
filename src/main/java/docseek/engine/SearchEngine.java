@@ -53,6 +53,11 @@ public class SearchEngine {
         autocomplete = suggestionsFrom(manager.index());
     }
 
+    // Clear index on the Settings page: no folder kept, so every file leaves and the empty index is saved
+    public void clear() {
+        indexFolders(List.of(), (done, total, file) -> { });
+    }
+
     private void forgetOutside(List<Path> folders) {
         List<Path> roots = folders.stream().map(f -> f.toAbsolutePath().normalize()).toList();
         for (Document doc : List.copyOf(manager.index().allDocuments())) {

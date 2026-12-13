@@ -89,7 +89,7 @@ public class StatsController {
 
     // called every half minute too, so "2 minutes ago" stays true
     public void updateFooter() {
-        if (lastRun == null) {
+        if (lastRun == null || documents == 0) {
             onFooter.accept("No documents yet\nAdd a folder to start");
             return;
         }

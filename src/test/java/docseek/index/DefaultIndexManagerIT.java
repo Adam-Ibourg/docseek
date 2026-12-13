@@ -134,4 +134,17 @@ class DefaultIndexManagerIT {
         Files.delete(deleted);
         assertEquals(3, manager.changedFiles(List.of(dir.resolve("notes"))));
     }
+
+    @Test
+    void readdedFolderCountsAsChanged() throws IOException {
+        file("notes/a.txt", "java");
+        file("notes/b.txt", "python");
+        DefaultIndexManager manager = (DefaultIndexManager) manager();
+        indexFolders(manager, "notes");
+        for (var d : java.util.List.copyOf(manager.index().allDocuments())) {
+            manager.index().remove(d);                   // what removing the folder does
+        }
+        manager.indexFolders(List.of(), (done, total, f) -> {});
+        assertEquals(2, manager.changedFiles(List.of(dir.resolve("notes"))));
+    }
 }

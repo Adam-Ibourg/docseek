@@ -47,4 +47,11 @@ class RunDaoIT {
         dao.insert(new RunRow(1, 0, List.of()));
         assertEquals(List.of(), dao.findLast(1).get(0).folders());
     }
+
+    @Test
+    void deleteAllEmptiesTheHistory() {
+        dao.insert(new RunRow(1, 3, List.of()));
+        dao.deleteAll();
+        assertEquals(List.of(), dao.findLast(10));
+    }
 }
