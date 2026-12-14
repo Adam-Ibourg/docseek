@@ -4,6 +4,37 @@ A desktop search engine for the documents on your computer, built with JavaFX.
 
 Course project for java and software engineering modules.
 
+## Run it
+
+1. Install Java 17 or newer ([Temurin](https://adoptium.net/))
+2. Download the jar for your system from [Releases](https://github.com/Adam-Ibourg/desktop-search-engine/releases/latest): `docseek-windows.jar`, `docseek-linux.jar` or `docseek-mac.jar`
+3. Double click it, or run:
+
+```
+java -jar docseek-windows.jar
+```
+
+The index is saved in `~/.docseek/docseek.db`. Your files are only read, never changed.
+
+## Build from source
+
+You need JDK 17 and Maven.
+
+```
+git clone https://github.com/Adam-Ibourg/desktop-search-engine.git
+cd desktop-search-engine
+mvn javafx:run      # start the app
+mvn verify          # unit and integration tests, then builds target/docseek.jar
+java -jar target/docseek.jar
+```
+
+To publish a release, push a tag. GitHub Actions builds the 3 jars and attaches them:
+
+```
+git tag v1.0
+git push origin v1.0
+```
+
 ## Team
 
 | Name | GitHub |
@@ -73,18 +104,7 @@ We write the tests first for:
 - **Autocomplete**, covering prefixes, empty prefix, no match and ordering by weight
 - **Acceptance scenarios**, index a folder of course notes, run a phrase query, edit a file and check the results update
 
-## CI/CD (Jenkins)
+## CI/CD (GitHub Actions)
 
-Jenkins LTS runs on a team member's machine, started with one `docker run` command. It's a multibranch pipeline that polls GitHub every minute (or gets a webhook), so every push goes through the full pipeline.
-
-Pipeline stages:
-
-1. Build
-2. Unit tests
-3. Integration tests (SQLite)
-4. Quality (Checkstyle, SpotBugs)
-5. Search quality check, runs 20 test queries on a sample corpus and checks the expected document is in the top 3
-6. Package
-7. Deploy (only on `main`), uploads the installer to the `latest` pre-release
-
-Installers are archived by Jenkins, and for tagged versions they get attached to the GitHub Release.
+- `build.yml`: on every push to `main` and every pull request, runs `mvn verify` (unit tests, then the SQLite integration tests) and keeps the jar as a download
+- `release.yml`: on a `v*` tag, builds the jar on Windows, Linux and macOS and attaches the 3 jars to a GitHub Release
