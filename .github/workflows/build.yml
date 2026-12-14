@@ -18,10 +18,11 @@ jobs:
           java-version: 17
           cache: maven
 
-      - name: Run tests
+      - name: Test and build the jar
         run: mvn -B verify
 
-
-
-
-        
+      # the jar of each run can be downloaded from the Actions tab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docseek-jar
+          path: target/docseek.jar
