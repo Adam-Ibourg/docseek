@@ -7,7 +7,7 @@ Course project for java and software engineering modules.
 ## Run it
 
 1. Install Java 17 or newer ([Temurin](https://adoptium.net/))
-2. Download the jar for your system from [Releases](https://github.com/Adam-Ibourg/desktop-search-engine/releases/latest): `docseek-windows.jar`, `docseek-linux.jar` or `docseek-mac.jar`
+2. Download the jar for your system from [Releases](https://github.com/Adam-Ibourg/docseek/releases/latest): `docseek-windows.jar`, `docseek-linux.jar` or `docseek-mac.jar`
 3. Double click it, or run:
 
 ```
@@ -21,18 +21,11 @@ The index is saved in `~/.docseek/docseek.db`. Your files are only read, never c
 You need JDK 17 and Maven.
 
 ```
-git clone https://github.com/Adam-Ibourg/desktop-search-engine.git
-cd desktop-search-engine
+git clone https://github.com/Adam-Ibourg/docseek.git
+cd docseek
 mvn javafx:run      # start the app
 mvn verify          # unit and integration tests, then builds target/docseek.jar
 java -jar target/docseek.jar
-```
-
-To publish a release, push a tag. GitHub Actions builds the 3 jars and attaches them:
-
-```
-git tag v1.0
-git push origin v1.0
 ```
 
 ## Team
@@ -107,4 +100,4 @@ We write the tests first for:
 ## CI/CD (GitHub Actions)
 
 - `build.yml`: on every push to `main` and every pull request, runs `mvn verify` (unit tests, then the SQLite integration tests) and keeps the jar as a download
-- `release.yml`: on a `v*` tag, builds the jar on Windows, Linux and macOS and attaches the 3 jars to a GitHub Release
+- `release.yml`: when a release is published, builds the jar on Windows, Linux and macOS and adds the 3 jars to it
